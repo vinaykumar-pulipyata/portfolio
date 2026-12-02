@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Web (Vite)
+web/node_modules/
+web/dist/
+web/*.local
+
+# Third-party reference screenshot, kept locally only
+design-references/About.png
