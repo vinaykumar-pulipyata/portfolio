@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { about } from '../config/about'
-import { skillIcon } from '../config/skillIcons'
 import { profile } from '../config/profile'
 import { useDesktop } from './DesktopContext'
+import ProjectsList from './ProjectsList'
+import SkillButton from './SkillButton'
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome', show: () => true },
@@ -217,27 +218,9 @@ export default function AboutApp() {
                 <div key={group} className="about__skillgroup">
                   <h4>{group}</h4>
                   <ul className="skills">
-                    {items.map((name) => {
-                      const icon = skillIcon(name)
-                      return (
-                        <li
-                          key={name}
-                          className="skill"
-                          style={{ '--c': icon.color, '--glow': `${icon.color}66` } as CSSProperties}
-                        >
-                          <span className="skill__icon" aria-hidden="true">
-                            {icon.path ? (
-                              <svg viewBox="0 0 24 24" fill="currentColor">
-                                <path d={icon.path} />
-                              </svg>
-                            ) : (
-                              <span className="skill__badge">{icon.text}</span>
-                            )}
-                          </span>
-                          {name}
-                        </li>
-                      )
-                    })}
+                    {items.map((name) => (
+                      <SkillButton key={name} name={name} />
+                    ))}
                   </ul>
                 </div>
               ))
@@ -248,19 +231,7 @@ export default function AboutApp() {
         {view === 'projects' && (
           <section id="about-projects" className="about__section">
             <h3>Projects</h3>
-            {about.projects.map((p) => (
-              <div key={p.name} className="about__item">
-                <div className="about__item-head">
-                  <strong>{p.name}</strong>
-                  {p.link && (
-                    <a href={p.link} target="_blank" rel="noreferrer">View</a>
-                  )}
-                </div>
-                <p className="about__org">{p.description}</p>
-              </div>
-            ))}
-            {about.projects.length === 0 && <p className="about__empty">Featured projects coming soon.</p>}
-            <button className="about__btn" onClick={() => open('projects')}>Open Projects</button>
+            <ProjectsList />
           </section>
         )}
 

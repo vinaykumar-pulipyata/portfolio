@@ -24,9 +24,15 @@ export interface EducationItem {
 }
 
 export interface ProjectItem {
+  /** Heading. */
   name: string
+  /** One-line summary under the heading. */
+  tagline: string
   description: string
-  link?: string
+  highlights: string[]
+  /** Skill names; icons come from config/skillIcons.ts. */
+  tech: string[]
+  github: string
 }
 
 export const about = {
@@ -161,8 +167,25 @@ export const about = {
     'Quality & Testing': ['JUnit', 'Mockito', 'SonarQube'],
     'AI Tooling': ['Claude Code'],
   } as Record<string, string[]>,
-  /** Featured projects. When empty, the section just links to the Projects app. */
-  projects: [] as ProjectItem[], // [TBD]
+  /** Featured projects (shown in About > Projects and in the Projects window). */
+  projects: [
+    {
+      name: 'Financial Dashboard',
+      tagline: 'A private personal-finance app that runs entirely on your own computer',
+      description:
+        'A personal finance app for one person. Everything is counted in Indian rupees (an account can also be held in USD, EUR, GBP or VND) and shown on one web page. It keeps its data in a local file database, with no cloud, no account to create elsewhere and no live price feeds: you enter your own numbers.',
+      highlights: [
+        'Calendar, Transactions, Budgets, Spending Review, Stats, Accounts, Net worth, Notes and Reminders on one card, with a shared date range.',
+        'Accounts across seven levels, split expenses with people, and funds and investments: Emergency Fund, goal funds, mutual funds, shares, recurring deposits and jewellery, plus a ledger for future expenses.',
+        'One password with a screen lock, a private encrypted diary and automatic, checked backups.',
+        'Excel export and import, and an importer for Money Manager data.',
+        'Ships as self-contained executables for Linux (x64, arm64), macOS (Apple silicon) and Windows (x64), with a one-command installer and checksums.',
+        'GitHub Actions for CI and releases, JUnit tests with a JaCoCo coverage report, and JavaScript tests.',
+      ],
+      tech: ['Java 17', 'Spring Boot', 'JPA', 'H2', 'Flyway', 'Gradle', 'JavaScript', 'GitHub Actions'],
+      github: 'https://github.com/vinaykumar-pulipyata/FinancialDashboard',
+    },
+  ] as ProjectItem[],
   /** Longer personal story for an "About me" section (hidden while empty). */
   story: [] as string[],
   /** What you work on, as short bullets (section hidden while empty). */

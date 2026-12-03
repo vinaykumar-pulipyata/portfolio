@@ -2,6 +2,7 @@ import { profile } from '../config/profile'
 import type { AppId } from './apps'
 import ContactApp from './ContactApp'
 import AboutApp from './AboutApp'
+import ProjectsList from './ProjectsList'
 
 /** Placeholder bodies. Real content comes in later stages. */
 export function AppContent({ id }: { id: AppId }) {
@@ -15,6 +16,13 @@ export function AppContent({ id }: { id: AppId }) {
   }
   if (id === 'contact') return <ContactApp />
   if (id === 'about') return <AboutApp />
+  if (id === 'projects') {
+    return (
+      <div className="projects-window">
+        <ProjectsList />
+      </div>
+    )
+  }
   return (
     <div className="placeholder">
       <h2>{id[0].toUpperCase() + id.slice(1)}</h2>
