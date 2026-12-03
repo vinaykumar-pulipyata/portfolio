@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { about } from '../config/about'
+import { skillIcon } from '../config/skillIcons'
 import { profile } from '../config/profile'
 import { useDesktop } from './DesktopContext'
 
@@ -215,10 +216,28 @@ export default function AboutApp() {
               skills.map(([group, items]) => (
                 <div key={group} className="about__skillgroup">
                   <h4>{group}</h4>
-                  <ul className="about__chips">
-                    {items.map((s) => (
-                      <li key={s}>{s}</li>
-                    ))}
+                  <ul className="skills">
+                    {items.map((name) => {
+                      const icon = skillIcon(name)
+                      return (
+                        <li
+                          key={name}
+                          className="skill"
+                          style={{ '--c': icon.color, '--glow': `${icon.color}66` } as CSSProperties}
+                        >
+                          <span className="skill__icon" aria-hidden="true">
+                            {icon.path ? (
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d={icon.path} />
+                              </svg>
+                            ) : (
+                              <span className="skill__badge">{icon.text}</span>
+                            )}
+                          </span>
+                          {name}
+                        </li>
+                      )
+                    })}
                   </ul>
                 </div>
               ))

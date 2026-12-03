@@ -802,21 +802,63 @@
   letter-spacing: 0.08em;
   color: #7a8094;
 }
-.about__chips {
+/* ---- skills: icon buttons that lift and glow in their brand colour on hover ---- */
+.skills {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 6px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
-.about__chips li {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: #223;
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 11px;
+  border: 1px solid #e3e7f4;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1c24;
   font-weight: 600;
-  font-size: 12px;
+  font-size: 13px;
+  cursor: default;
+  box-shadow: none; /* flat at rest, the shadow appears on hover */
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.skill:hover {
+  transform: translateY(-3px);
+  border-color: var(--c);
+  box-shadow:
+    0 12px 24px -8px var(--glow),
+    0 3px 8px rgba(20, 30, 70, 0.1);
+}
+.skill__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--c);
+}
+.skill__icon svg {
+  width: 22px;
+  height: 22px;
+}
+.skill__badge {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--c);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 /* ---------- small screens: full-screen windows, no dragging ---------- */
@@ -881,6 +923,12 @@
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .skill {
+    transition: none;
+  }
+  .skill:hover {
+    transform: none;
   }
   .win,
   .dock__item {
