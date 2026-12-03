@@ -6,10 +6,14 @@ import {
   siBitbucket,
   siClaude,
   siDocker,
+  siFlyway,
   siGit,
   siGithub,
   siGradle,
+  siGithubactions,
   siGrafana,
+  siH2database,
+  siJavascript,
   siJenkins,
   siJunit5,
   siMysql,
@@ -72,6 +76,12 @@ const icons: Record<string, SkillIcon> = {
   SonarQube: brand(siSonarqubeserver, '#126ED3'),
 
   'Claude Code': brand(siClaude, '#D97757'),
+
+  JavaScript: brand(siJavascript, '#D4B200'),
+  JPA: badge('JPA', '#59666C'),
+  H2: brand(siH2database, '#09476B'),
+  Flyway: brand(siFlyway, '#CC0200'),
+  'GitHub Actions': brand(siGithubactions, '#2088FF'),
 }
 
 /** Icon for a skill; unknown skills get a letter badge so new entries still look right. */

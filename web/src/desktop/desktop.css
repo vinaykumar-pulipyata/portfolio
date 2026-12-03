@@ -861,6 +861,64 @@
   letter-spacing: 0.02em;
 }
 
+/* ---- projects ---- */
+.projects-window {
+  padding: 24px 26px 30px;
+}
+.projects {
+  display: grid;
+  gap: 22px;
+}
+.project {
+  padding: 24px 26px 26px;
+  border: 1px solid #e1e6f6;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fbfcff, #f4f7ff);
+  box-shadow: 0 1px 2px rgba(20, 30, 70, 0.06);
+  color: #1c1c24;
+}
+.project .project__name {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.02em;
+}
+.project__tagline {
+  margin: 4px 0 14px;
+  color: #1767ee;
+  font-weight: 600;
+}
+.project__desc {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  color: #333a4d;
+}
+.project__points {
+  margin-bottom: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.project__tech {
+  margin-bottom: 20px;
+}
+.project__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #181717;
+  color: #fff !important;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.project__link:hover,
+.project__link:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -6px rgba(24, 23, 23, 0.55);
+  outline: none;
+}
+
 /* ---------- small screens: full-screen windows, no dragging ---------- */
 @media (max-width: 700px) {
   .tl {
@@ -924,10 +982,12 @@
     transform: none;
     transition: none;
   }
-  .skill {
+  .skill,
+  .project__link {
     transition: none;
   }
-  .skill:hover {
+  .skill:hover,
+  .project__link:hover {
     transform: none;
   }
   .win,
