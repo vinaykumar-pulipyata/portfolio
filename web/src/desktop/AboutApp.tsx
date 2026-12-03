@@ -15,8 +15,6 @@ const SECTIONS = [
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
-/** Experience and Education share one continuous view, so "education" is never a view by itself. */
-type ViewId = Exclude<SectionId, 'education'>
 
 interface TimelineEntry {
   key: string
@@ -123,46 +121,7 @@ const educationItems: TimelineEntry[] = about.education.map((e) => ({
 export default function AboutApp() {
   const { open } = useDesktop()
   const skills = Object.entries(about.skills)
-  const [view, setView] = useState<ViewId>('welcome')
-  // which half of the career view is on screen (drives the sidebar highlight)
-  const [part, setPart] = useState<'experience' | 'education'>('experience')
-  const main = useRef<HTMLElement>(null)
-
-  const choose = (id: SectionId) => {
-    if (id === 'experience' || id === 'education') {
-      setView('experience')
-      setPart(id)
-      // wait for the view to render, then scroll the content pane
-      requestAnimationFrame(() => {
-        if (id === 'education') {
-          document.getElementById('about-education')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        } else {
-          main.current?.scrollTo({ top: 0, behavior: 'smooth' })
-        }
-      })
-    } else {
-      setView(id)
-    }
-  }
-
-  // Scroll-spy: once the Education heading reaches the upper part of the pane, highlight it.
-  useEffect(() => {
-    if (view !== 'experience') return
-    const root = main.current
-    const target = document.getElementById('about-education')
-    if (!root || !target || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const reached = e.isIntersecting || e.boundingClientRect.top < (e.rootBounds?.top ?? 0)
-        setPart(reached ? 'education' : 'experience')
-      },
-      { root, rootMargin: '0px 0px -60% 0px' },
-    )
-    io.observe(target)
-    return () => io.disconnect()
-  }, [view])
-
-  const isActive = (id: SectionId) => (view === 'experience' ? id === part : id === view)
+  const [view, setView] = useState<SectionId>('welcome')
 
   return (
     <div className="about">
@@ -175,8 +134,8 @@ export default function AboutApp() {
           {SECTIONS.filter((s) => s.show()).map((s) => (
             <button
               key={s.id}
-              onClick={() => choose(s.id)}
-              aria-current={isActive(s.id) ? 'true' : undefined}
+              onClick={() => setView(s.id)}
+              aria-current={view === s.id ? 'true' : undefined}
             >
               {s.label}
             </button>
@@ -190,7 +149,7 @@ export default function AboutApp() {
         </div>
       </aside>
 
-      <article className="about__main" key={view} ref={main}>
+      <article className="about__main" key={view}>
         {view === 'welcome' && (
           <section id="about-welcome" className="about__section">
             <h1 className="about__welcome">Welcome</h1>
@@ -234,16 +193,17 @@ export default function AboutApp() {
         )}
 
         {view === 'experience' && (
-          <>
-            <section id="about-experience" className="about__section">
-              <h3>Experience</h3>
-              <Timeline items={experienceItems} />
-            </section>
-            <section id="about-education" className="about__section">
-              <h3>Education</h3>
-              <Timeline items={educationItems} />
-            </section>
-          </>
+          <section id="about-experience" className="about__section">
+            <h3>Experience</h3>
+            <Timeline items={experienceItems} />
+          </section>
+        )}
+
+        {view === 'education' && (
+          <section id="about-education" className="about__section">
+            <h3>Education</h3>
+            <Timeline items={educationItems} />
+          </section>
         )}
 
         {view === 'skills' && (

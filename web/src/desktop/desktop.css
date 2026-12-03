@@ -177,6 +177,7 @@
 .win__body {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain; /* reaching the end of a window must not scroll the page */
   user-select: text;
 }
 
@@ -571,6 +572,7 @@
 .about__main {
   min-height: 0;
   overflow-y: auto; /* the scrolling area */
+  overscroll-behavior: contain;
   padding: 48px clamp(24px, 6vw, 72px) 64px;
 }
 .about__main > * {
