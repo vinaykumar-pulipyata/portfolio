@@ -28,11 +28,10 @@ Hidden below the screen edge. Appears when the pointer reaches the bottom edge (
 | App      | Section            | Notes |
 |----------|--------------------|-------|
 | About    | About              | Opens at 90% of screen, slow auto-open on load |
-| Projects | Projects           | Placeholder **[TBD: which projects are public]** |
-| Learnings| Learnings          | Placeholder |
 | Resume   | Resume (PDF)       | Placeholder; About links here until a PDF exists |
 | Terminal | Profile (CLI)      | Prompt only, input not built yet |
-| Contact  | Contact            | Mail-style icon, last in the dock |
+| Contact  | Contact            | Mail-style icon |
+| Settings | System menu        | Not a window. Clicking it shows **Shut Down**: closes windows, one dialog with the thank-you message and a 5 s countdown, 2 s black screen, then replays boot, title and desktop (not the laptop opening) |
 
 Icons: images from `web/public/icons/{id}.png|svg`, with emoji-tile fallback.
 
@@ -47,7 +46,7 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 
 ## 4. Spotlight (not built)
 - Auto-opens after the desktop appears; typewriter types the name; Top Hit card: avatar, name, role.
-- Results: apps (About, Projects, Learnings, Resume, Terminal, Contact); keyboard nav; Esc closes; Cmd+Space or menu-bar icon reopens.
+- Results: apps (About, Resume, Terminal, Contact); keyboard nav; Esc closes; Cmd+Space or menu-bar icon reopens.
 - Fuzzy search over a content config.
 - Note: currently About also auto-opens; decide how the two interact **[TBD]**.
 
@@ -85,7 +84,7 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 | 4 | Desktop shell: wallpaper, menu bar, dock, windows | Done |
 | 5 | About + Contact apps | Done (About text partly TBD) |
 | 6 | Spotlight | Not started |
-| 7 | Projects, Learnings, Resume, Terminal content + easter eggs | Not started |
+| 7 | Resume content, terminal game + remaining easter eggs | In progress (terminal commands done) |
 | 8 | Real MacBook model + real boot assets | Not started |
 | 9 | Sound | Not started |
 | 10 | Mobile + simple-version fallback, performance, a11y pass | Not started |

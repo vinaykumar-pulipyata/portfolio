@@ -12,7 +12,7 @@ The site lives in [`web/`](web/). Source images and design references are in [`d
 3. **Title screen.** "Name / Portfolio" and "Press Enter to begin" ("Tap to begin" on touch).
 4. **Desktop.** Menu bar (VKP badge, wifi, battery, clock) and an **auto-hiding dock** (move the pointer to the bottom edge). The **About** window opens by itself, slowly.
 
-Dock apps: About, Projects, Learnings, Resume, Terminal, Contact.
+Dock apps: About, Resume, Terminal, Contact. (Projects live inside About.) A Settings icon at the end opens a menu with **Shut Down** when clicked: windows close, one small dialog thanks the visitor and counts down 5 seconds, the screen goes black for 2 seconds, then start-up replays from the loading screen (the laptop does not reopen).
 
 ## Run it
 
@@ -63,7 +63,7 @@ Done: boot, title, laptop-open scene (placeholder box laptop), desktop shell, do
 Not done yet:
 - Real 3D MacBook model (currently a procedural placeholder)
 - Spotlight search (name + role card, app search)
-- Projects, Learnings, Resume and Terminal content (placeholders)
+- Resume content (placeholder)
 - Terminal commands and easter eggs (e.g. `sudo hire vinay`)
 - Sound
 - Plain, fast "simple version" fallback for crawlers and slow devices

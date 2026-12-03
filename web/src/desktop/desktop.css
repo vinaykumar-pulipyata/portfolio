@@ -936,10 +936,156 @@
   letter-spacing: 0.02em;
 }
 
-/* ---- projects ---- */
-.projects-window {
-  padding: 24px 26px 30px;
+/* ---- dock: settings slot + shutdown menu ---- */
+.dock__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: rgba(255, 255, 255, 0.28);
 }
+.dock__slot {
+  position: relative;
+  display: flex;
+}
+.dock__slot--menu .dock__tip {
+  opacity: 0; /* the menu replaces the tooltip */
+}
+.dock__menu {
+  position: absolute;
+  /* clear of the icon, which grows and lifts on hover */
+  bottom: calc(100% + 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 150px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(30, 30, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: menu-in 0.14s ease-out both;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+}
+.dock__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.dock__menu-item:hover,
+.dock__menu-item:focus-visible {
+  background: #d93a3a;
+  outline: none;
+}
+
+/* ---- shutdown: click-blocker plus a small countdown dialog ---- */
+.shutdown {
+  position: fixed;
+  inset: 0;
+  z-index: 20000; /* above the dock and every window */
+  display: grid;
+  place-items: center;
+  cursor: progress;
+}
+.shutdown__dialog {
+  width: min(380px, calc(100vw - 32px));
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f6f6f8;
+  color: #1c1c24;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.35),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: win-pop 0.2s ease-out both;
+}
+.shutdown__bar {
+  padding: 9px 14px;
+  background: linear-gradient(#ececef, #dcdce0);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.shutdown__body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px 22px;
+}
+.shutdown__body--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.shutdown__thanks {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.shutdown__wave {
+  flex: none;
+  font-size: 28px;
+  line-height: 1;
+}
+.shutdown__spinner {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 3px solid rgba(23, 103, 238, 0.2);
+  border-top-color: #1767ee;
+  border-radius: 50%;
+  animation: shutdown-spin 0.9s linear infinite;
+}
+@keyframes shutdown-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.shutdown__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #e3e5ee;
+  font-size: 15px;
+}
+.shutdown__num {
+  display: inline-block;
+  min-width: 0.7em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #1767ee;
+  font-size: 1.25em;
+  animation: shutdown-tick 0.35s ease-out both;
+}
+@keyframes shutdown-tick {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ---- projects ---- */
 .projects {
   display: grid;
   gap: 22px;
@@ -1058,6 +1204,13 @@
   }
   .skill,
   .project__link {
+    transition: none;
+  }
+  .shutdown__dialog,
+  .shutdown__spinner,
+  .shutdown__num,
+  .dock__menu {
+    animation: none;
     transition: none;
   }
   .skill:hover,
