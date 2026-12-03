@@ -26,8 +26,10 @@ export default function Desktop() {
     return () => clearTimeout(t)
   }, [dispatch])
 
+  const close = (id: AppId) => dispatch({ type: 'close', id })
+
   return (
-    <DesktopContext.Provider value={{ open }}>
+    <DesktopContext.Provider value={{ open, close }}>
     <div className="desktop">
       <MenuBar />
       <main className="desktop__area">
