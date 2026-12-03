@@ -1,19 +1,12 @@
-import { profile } from '../config/profile'
 import type { AppId } from './apps'
 import ContactApp from './ContactApp'
 import AboutApp from './AboutApp'
 import ProjectsList from './ProjectsList'
+import TerminalApp from './TerminalApp'
 
 /** Placeholder bodies. Real content comes in later stages. */
 export function AppContent({ id }: { id: AppId }) {
-  if (id === 'terminal') {
-    return (
-      <pre className="term">
-        {`${profile.name.split(' ')[0].toLowerCase()}@portfolio ~ % whoami\n${profile.name}\n${profile.name.split(' ')[0].toLowerCase()}@portfolio ~ % `}
-        <span className="term__cursor">█</span>
-      </pre>
-    )
-  }
+  if (id === 'terminal') return <TerminalApp />
   if (id === 'contact') return <ContactApp />
   if (id === 'about') return <AboutApp />
   if (id === 'projects') {

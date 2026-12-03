@@ -188,18 +188,93 @@
   margin: 0 0 8px;
 }
 
+.win:has(.term-wrap) .win__body {
+  overflow: hidden; /* the terminal scrolls itself */
+}
+/* terminal colour themes: `theme green|amber|white` */
+.term-wrap {
+  --term-fg: #7dff9a;
+  --term-in: #cfe;
+  --term-prompt: #8ab4ff;
+  --term-err: #ff8a80;
+  --term-bg: #111;
+  position: relative;
+  height: 100%;
+  background: var(--term-bg);
+}
+.term--amber {
+  --term-fg: #ffb000;
+  --term-in: #ffd27a;
+  --term-prompt: #ff8c1a;
+  --term-err: #ff6b4a;
+  --term-bg: #140e00;
+}
+.term--white {
+  --term-fg: #e6e6e6;
+  --term-in: #ffffff;
+  --term-prompt: #b8c4d6;
+  --term-err: #ff8a80;
+  --term-bg: #0b0b0b;
+}
 .term {
-  margin: 0;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px;
   font: 13px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
-  color: #7dff9a;
+  color: var(--term-fg);
+  cursor: text;
+}
+.term__line {
   white-space: pre-wrap;
+  word-break: break-word;
 }
-.term__cursor {
-  animation: term-blink 1s steps(1) infinite;
+.term__line--in {
+  color: var(--term-in);
 }
-@keyframes term-blink {
-  50% { opacity: 0; }
+.term__line--err {
+  color: var(--term-err);
+}
+.term__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.term__prompt {
+  flex: none;
+  color: var(--term-prompt);
+}
+.term__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--term-in);
+  font: inherit;
+  caret-color: var(--term-fg);
+}
+/* matrix rain overlay */
+.matrix {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--term-bg);
+  cursor: pointer;
+}
+.matrix canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.matrix__hint {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  font: 12px ui-monospace, Menlo, monospace;
+  color: var(--term-fg);
+  opacity: 0.75;
 }
 
 /* ---------- dock ---------- */
@@ -972,7 +1047,6 @@
   .dock,
   .win,
   .win--slow,
-  .term__cursor,
   .tl__node--current::after,
   .tl__dot--current::after {
     animation: none;
