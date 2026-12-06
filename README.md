@@ -10,7 +10,7 @@ The site lives in [`web/`](web/). Source images and design references are in [`d
 1. **Laptop opens.** A 3D scene: closed laptop on a desk, lid opens, camera pushes in until the screen fills the page.
 2. **Boot screen.** Terminal-style lines, each tied to a real asset load, with a progress bar (minimum 2 s, Skip button).
 3. **Title screen.** "Name / Portfolio" and "Press Enter to begin" ("Tap to begin" on touch).
-4. **Desktop.** Menu bar (VKP badge, wifi, battery, clock) and an **auto-hiding dock** (move the pointer to the bottom edge). The **About** window opens by itself, slowly.
+4. **Desktop.** Menu bar (VKP badge, wifi, battery, clock) and an always-visible dock. The **About** window opens by itself, slowly.
 
 Dock apps: About, Resume, Terminal, Contact. (Projects live inside About.) A Settings icon at the end opens a menu with **Shut Down** when clicked: windows close, one small dialog thanks the visitor and counts down 5 seconds, the screen goes black for 2 seconds, then start-up replays from the loading screen (the laptop does not reopen).
 

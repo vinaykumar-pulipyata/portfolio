@@ -295,31 +295,6 @@
   animation: dock-in 0.6s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
-/* hover devices: dock auto-hides below the screen edge */
-.dock-zone {
-  display: none;
-}
-@media (hover: hover) {
-  .dock-zone {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 14px;
-    z-index: 10001;
-  }
-  .dock {
-    animation: none;
-    transform: translateX(-50%) translateY(calc(100% + 24px));
-    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .dock--shown,
-  .dock:focus-within {
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
 @keyframes dock-in {
   from {
     opacity: 0;
@@ -744,6 +719,8 @@
 .tl {
   --rail: 118px;
   --node: 60px;
+  --tl-p: 0; /* how far down the line you have read, in %, set while scrolling */
+  --tl-hue: 215;
   position: relative;
   list-style: none;
   margin: 8px 0 0;
@@ -753,13 +730,22 @@
   content: '';
   position: absolute;
   left: calc(var(--rail) / 2 - 1.5px);
-  top: 8px;
-  bottom: 8px;
+  /* starts at the first node and ends at the last one; set from AboutApp.tsx */
+  top: var(--tl-top, 8px);
+  height: var(--tl-len, calc(100% - 16px));
   width: 3px;
   border-radius: 3px;
-  background: linear-gradient(#1767ee, #cfd8f6 85%, transparent);
+  /* filled part: from blue to the current colour; the rest is still grey */
+  background: linear-gradient(
+    to bottom,
+    hsl(215 85% 55%) 0%,
+    hsl(var(--tl-hue) 85% 55%) calc(var(--tl-p) * 1%),
+    #d4daf0 calc(var(--tl-p) * 1%)
+  );
 }
 .tl__item {
+  --c: #1767ee; /* this entry's colour, set from its position (see AboutApp.tsx) */
+  --c-glow: rgba(23, 103, 238, 0.4);
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
   column-gap: 14px;
@@ -823,7 +809,7 @@
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 2px solid rgba(23, 103, 238, 0.55);
+  border: 2px solid var(--c-glow);
   animation: tl-pulse 2s ease-out infinite;
   pointer-events: none;
 }
@@ -835,7 +821,7 @@
   height: 16px;
   border-radius: 50%;
   background: #fff;
-  border: 3px solid #1767ee;
+  border: 3px solid #b5c3ee;
   box-shadow: 0 0 0 3px #e6edff;
 }
 @keyframes tl-pulse {
@@ -853,6 +839,30 @@
   border: 1px solid #e1e6f6;
   border-radius: 12px;
   background: #f7f9ff;
+}
+/* colour changes as you scroll past an entry */
+.tl__node,
+.tl__dot,
+.tl__card,
+.tl__when strong {
+  transition:
+    box-shadow 0.45s ease,
+    border-color 0.45s ease,
+    color 0.45s ease;
+}
+.tl__item--passed .tl__node {
+  box-shadow: 0 0 0 3px var(--c), 0 4px 14px var(--c-glow);
+}
+.tl__item--passed .tl__dot {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px var(--c-glow);
+}
+.tl__item--passed .tl__card {
+  border-color: var(--c);
+  box-shadow: inset 3px 0 0 var(--c);
+}
+.tl__item--passed .tl__when strong {
+  color: var(--c);
 }
 .tl__title {
   display: block;
@@ -1200,6 +1210,12 @@
   .tl__item {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+  .tl__node,
+  .tl__dot,
+  .tl__card,
+  .tl__when strong {
     transition: none;
   }
   .skill,
