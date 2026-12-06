@@ -3,126 +3,221 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { markDone, markFailed } from '../boot/loading'
 import Clock from './desk/clock/Clock'
+import CoffeeCup from './desk/CoffeeCup'
+import SprayBottle from './desk/SprayBottle'
 import Desk from './desk/Desk'
 import DeskProps from './desk/DeskProps'
+import ContactBlobs from './desk/ContactBlobs'
+import EarbudsCase from './desk/EarbudsCase'
+import GamingChair from './desk/GamingChair'
 import Laptop, { type LaptopHandles } from './laptop/Laptop'
-import { OPEN_ANGLE, SCREEN, screenPose } from './laptop/dims'
+import { OPEN_ANGLE, screenPose } from './laptop/dims'
 import Lights from './lighting/Lights'
 import type { CurtainState } from './room/curtainState'
 import Room from './room/Room'
+import StickyNotes from './room/StickyNotes'
 import { newLed, type LedState } from './room/ledState'
 import WallLed from './room/WallLed'
-import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, TOTAL, clamp01, easeInOut, lidSpring, smoothstep, startFit } from './motion'
+import { FLOOR_Y, LAPTOP_X, PAUSE_DIST, SETUP_Z, WALL_X, WIN_W, WIN_Z } from './room/wallConst'
+import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
+import { FOV, engagedDistance } from './screenFit'
+import { writeScreenQuad } from './screenQuad'
 import { studioEnvironment } from './lighting/environment'
 
 interface StageProps {
+  /** The boot is over and the camera is on its way: walk to the window, pause, turn left to the desk. */
+  walking: boolean
+  /** The walk is over (or there was none): the laptop can be clicked. */
+  arrived: boolean
+  onWalked: () => void
+  /** The visitor is at the laptop: the camera leans in on its screen. False: back at the desk. */
   opening: boolean
+  /** The camera has finished leaning in. */
   onOpened: () => void
-  /** The visitor clicked the closed laptop. */
+  /** The portfolio sits inside the laptop's screen, so the camera stops short and leaves the laptop's frame in view. */
+  embedded: boolean
+  /** Start already leaning in at the laptop, with the lid open (after a restart). */
+  startEngaged: boolean
+  /** The visitor clicked the laptop. */
   onStart: () => void
 }
 
+// ---- the camera journey: fixed poses, in scene units (1 unit = 100 mm) ----
+const EYE = 8.5 // eye height above the desk top: about 1.6 m above the floor
+// The settled view: the visitor is sitting in the chair, eyes about 1.1 m above the floor and 60 cm from the laptop, looking down at the desk.
+const FINAL_POS = new THREE.Vector3(-0.2, 4.6, 5.6)
+const FINAL_LOOK = new THREE.Vector3(-0.2, 1.6, -1.6)
+// The first frame shows the whole window ahead and most of the desk along the left wall: the visitor comes in off-centre,
+// looks down at the room, and straightens up and raises their eyes as they walk toward the window.
+const START_Z = 9
+const START_YAW = (24 * Math.PI) / 180 // heading toward the desk and the window's corner of the room
+const PAUSE_Z = 7 // the walk bends toward the desk's side of the room
+const PITCH_START = -0.3
+const PITCH_PAUSE = -0.12 // looking at the window when they stop
+
+// Turning in the chair to the window: the visitor leans back a little, swivels right and the lens opens wider, so the whole window fits.
+const WINDOW_LEAN = new THREE.Vector3(-2, 0.4, 0.6)
+const PITCH_WINDOW = -0.1
+const FOV_WINDOW = 64
+
+/** Ease how far the visitor has turned toward the window; turning back is slower than turning to it (a plain function, so the component never mutates a ref it was handed). */
+function stepWindowLook(look: RefObject<number>, target: number, dt: number) {
+  look.current += (target - look.current) * (1 - Math.exp(-dt * (target > look.current ? 1.6 : 0.7)))
+}
+
+/** Change the lens (a plain function, so the component never mutates the camera it was handed). */
+function setLens(cam: THREE.PerspectiveCamera, fov: number) {
+  if (Math.abs(cam.fov - fov) < 1e-4) return
+  cam.fov = fov
+  cam.updateProjectionMatrix()
+}
+
 /** Sets everything that reacts to the lid: its angle, the screen waking up, the backlight, the glow. */
-function applyLidState(
-  h: LaptopHandles,
-  glow: THREE.PointLight | null,
-  angle: number,
-  lidP: number,
-  camP: number,
-  center: THREE.Vector3,
-  normal: THREE.Vector3,
-) {
+function applyLidState(h: LaptopHandles, glow: THREE.PointLight | null, angle: number, lidP: number, camP: number, center: THREE.Vector3, normal: THREE.Vector3) {
   const on = smoothstep(0.08, 0.3, clamp01(lidP)) // the screen wakes as the lid passes about 9 to 32 degrees
   if (h.lid.current) h.lid.current.rotation.x = -angle
   h.screen.current?.color.setScalar(on)
   if (h.well.current) h.well.current.emissiveIntensity = 0.55 * on // keyboard backlight leaking between the caps
   h.led.current?.color.setRGB(0.15 * on, 1 * on, 0.35 * on) // camera indicator
-  if (h.glass.current) h.glass.current.opacity = 0.12 * (1 - camP) // fades out so the hand-off to the boot screen is clean
+  if (h.glass.current) h.glass.current.opacity = 0.12 * (1 - camP) // fades out so the hand-off to the title screen is clean
   if (glow) {
     glow.intensity = 1.4 * on
-    glow.position.set(0, center.y + normal.y * 0.5, center.z + normal.z * 0.5)
+    glow.position.set(center.x, center.y + normal.y * 0.5, center.z + normal.z * 0.5)
   }
 }
 
-/** Drives the whole opening: lid, screen wake-up, glow on the keys, and the camera. */
+/**
+ * Drives the camera journey: from the entrance, forward to the window, a pause, a slow turn to the
+ * left that reveals the desk, a settle; and, after a click on the closed laptop, the lid lifting and the move in on its screen.
+ */
 function Rig({
   opening,
+  walking,
+  arrived,
+  onWalked,
   onOpened,
+  embedded,
+  startEngaged,
   handles,
   glow,
   hover,
-}: Omit<StageProps, 'onStart'> & { handles: LaptopHandles; glow: RefObject<THREE.PointLight | null>; hover: RefObject<boolean> }) {
-  const t0 = useRef<number | null>(null)
-  const finished = useRef(false)
+  windowLook,
+  sprayView,
+}: Omit<StageProps, 'onStart'> & { handles: LaptopHandles; glow: RefObject<THREE.PointLight | null>; hover: RefObject<boolean>; windowLook: RefObject<number>; sprayView: RefObject<number> }) {
   const crack = useRef(0) // lid angle while the laptop waits: a little open when the pointer is on it
   const crack0 = useRef(0) // the crack at the moment of the click, so the opening starts from it without a jump
+  const engage = useRef({ t0: -1, camT: startEngaged ? 1 : 0, signalled: false }) // t0: when the laptop was first clicked; camT: how far in the camera is, 0 to 1
+  const walkT0 = useRef<number | null>(null)
+  const walked = useRef(false)
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   const { camera, size } = useThree()
 
-  // fixed poses: where the camera starts, and the open screen it ends in front of
+  // the open screen the camera ends in front of
   const poses = useMemo(() => {
     const open = screenPose(OPEN_ANGLE)
-    return {
-      startPos: new THREE.Vector3(0, 2.05, 8.3), // straight on, far enough back to show the laptop and the things around it
-      startLook: new THREE.Vector3(0, 0.7, 0),
-      center: new THREE.Vector3(0, open.cy, open.cz),
-      normal: new THREE.Vector3(0, open.ny, open.nz),
-    }
+    return { center: new THREE.Vector3(LAPTOP_X, open.cy, open.cz + SETUP_Z), normal: new THREE.Vector3(0, open.ny, open.nz) }
   }, [])
-  const look3 = useRef({ x: 0, y: 0 }) // the pointer, smoothed: the room sways a little as the mouse moves
-  const scratch = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), end: new THREE.Vector3(), start: new THREE.Vector3() })
+  const sway = useRef({ x: 0, y: 0 }) // the pointer, smoothed
+  const scratch = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), end: new THREE.Vector3(), fin: new THREE.Vector3(), from: new THREE.Vector3(), dir: new THREE.Vector3(), df: new THREE.Vector3() })
 
   useFrame((state, dt) => {
     const speed = reduced ? 4 : 1
-    const { pos, look, end, start } = scratch.current
+    const { pos, look, end, fin, from, dir, df } = scratch.current
     const cam = camera as THREE.PerspectiveCamera
-
-    // end of the move: far enough back that the screen just covers the viewport
-    const tan = Math.tan((cam.fov * Math.PI) / 360)
     const aspect = size.width / size.height
-    const dist = Math.min(SCREEN.h / (2 * tan), SCREEN.w / (2 * tan * aspect))
-    end.copy(poses.center).addScaledVector(poses.normal, dist)
 
-    // waiting for the click: the lid eases open a few degrees while the pointer rests on the laptop
-    if (!opening) crack.current += ((hover.current && !reduced ? HOVER_CRACK : 0) - crack.current) * (1 - Math.exp(-dt * 7))
+    // where the camera stops when it leans in: with the portfolio inside the screen, far enough back to leave the laptop's frame in view
+    end.copy(poses.center).addScaledVector(poses.normal, engagedDistance(aspect, embedded))
 
-    let lidP = 0
-    let camP = 0
-    let angle = crack.current
-    if (opening) {
-      if (t0.current === null) {
-        t0.current = state.clock.elapsedTime
-        crack0.current = crack.current
-      }
-      const t = (state.clock.elapsedTime - t0.current) * speed
-      lidP = lidSpring(t - LID_START)
-      camP = easeInOut(clamp01((t - CAM_START) / CAM_DUR))
-      angle = crack0.current * (1 - lidP) + OPEN_ANGLE * lidP
-      if (t >= TOTAL && !finished.current) {
-        finished.current = true
-        onOpened()
+    // where the camera settles (pulled further back on narrow screens)
+    fin.subVectors(FINAL_POS, FINAL_LOOK).multiplyScalar(startFit(aspect)).add(FINAL_LOOK)
+
+    // progress through the journey, in seconds
+    let tw = 0
+    if (arrived) tw = WALK_TOTAL
+    else if (walking) {
+      if (walkT0.current === null) walkT0.current = state.clock.elapsedTime
+      tw = (state.clock.elapsedTime - walkT0.current) * speed
+      if (tw >= WALK_TOTAL && !walked.current) {
+        walked.current = true
+        onWalked()
       }
     }
+    tw = Math.min(tw, WALK_TOTAL)
+    const walkE = sineInOut(tw / WALK_T) // gentle acceleration and deceleration
+    const turnE = sineInOut((tw - WALK_T - PAUSE_T) / TURN_T) // the slow turn to the left
+    const settled = smoothstep(WALK_TOTAL - SETTLE_T, WALK_TOTAL, tw)
 
+    // waiting for the first click: the lid eases open a few degrees while the pointer rests on the laptop
+    const eg = engage.current
+    if (eg.t0 < 0) crack.current += ((hover.current && !reduced ? HOVER_CRACK : 0) - crack.current) * (1 - Math.exp(-dt * 7))
+
+    // the first click: the lid lifts with a little overshoot and the screen wakes; it stays open from then on
+    if (eg.t0 < 0 && (opening || startEngaged)) {
+      eg.t0 = state.clock.elapsedTime - (startEngaged ? 100 : 0)
+      crack0.current = crack.current
+    }
+    const sinceClick = eg.t0 < 0 ? -1 : (state.clock.elapsedTime - eg.t0) * speed
+    const lidP = sinceClick < 0 ? 0 : lidSpring(sinceClick - LID_START)
+    const angle = sinceClick < 0 ? crack.current : crack0.current * (1 - lidP) + OPEN_ANGLE * lidP
+
+    // the camera leans in on the screen when you are at the laptop, and eases back out to the desk when you leave it
+    if (opening && sinceClick >= CAM_START) eg.camT = Math.min(1, eg.camT + (dt * speed) / CAM_DUR)
+    else if (!opening) eg.camT = Math.max(0, eg.camT - (dt * speed) / 1.5)
+    const camP = easeInOut(eg.camT)
+    if (eg.camT >= 1 && !eg.signalled) {
+      eg.signalled = true
+      onOpened()
+    } else if (eg.camT < 1) eg.signalled = false
     applyLidState(handles, glow.current, angle, lidP, camP, poses.center, poses.normal)
 
-    // camera: an eased move along a gentle arc, with a trace of hand-held drift that fades to nothing
-    const time = state.clock.elapsedTime
-    const drift = reduced ? 0 : (1 - camP) * 0.012
-    // on narrower screens the camera starts further back, so the whole desk still fits
-    start.subVectors(poses.startPos, poses.startLook).multiplyScalar(startFit(size.width / size.height)).add(poses.startLook)
-    pos.lerpVectors(start, end, camP)
-    // the room moves a little with the mouse: the camera shifts about the laptop, which stays in view; it fades out as the camera moves in
-    const sway = look3.current
-    sway.x += ((reduced ? 0 : state.pointer.x) - sway.x) * (1 - Math.exp(-dt * 3))
-    sway.y += ((reduced ? 0 : state.pointer.y) - sway.y) * (1 - Math.exp(-dt * 3))
-    pos.x -= sway.x * 1.1 * (1 - camP) // the camera goes the other way, so the room follows the mouse
-    pos.y -= sway.y * 0.4 * (1 - camP)
-    pos.x += Math.sin(time * 0.9) * drift + (reduced ? 0 : Math.sin(time * 0.5) * 0.05 * (1 - camP) * (opening ? 0 : 1))
-    pos.y += Math.sin(time * 0.7 + 1) * drift
-    look.lerpVectors(poses.startLook, poses.center, camP)
+    // the walk: along the middle of the room toward the window, at eye height, with a faint footstep bob
+    from.set(WALL_X - PAUSE_DIST - WALK_BACK * (1 - walkE), EYE, START_Z + (PAUSE_Z - START_Z) * walkE)
+    if (!reduced && tw < WALK_T) from.y += Math.sin(tw * 7.2) * 0.03 * Math.sin(walkE * Math.PI)
+    // then the turn: the camera steps on to its final spot in front of the desk as it looks round to the left
+    pos.set(from.x + (fin.x - from.x) * turnE, from.y + (fin.y - from.y) * turnE, from.z + (fin.z - from.z) * turnE)
+
+    // the view turns a little toward the mouse once it has settled; it fades out as the camera moves in
+    const p = sway.current
+    p.x += ((reduced ? 0 : state.pointer.x) - p.x) * (1 - Math.exp(-dt * 3))
+    p.y += ((reduced ? 0 : state.pointer.y) - p.y) * (1 - Math.exp(-dt * 3))
+    const k = settled * (1 - camP)
+    // With the mouse right at the right edge (the window's side) you lean back and swivel in the chair toward the window, the lens
+    // widening until the whole window is in frame; take the mouse back toward the middle and you swivel back to the desk.
+    // it takes the far right edge to turn to the window, and then it stays on the window until the mouse is taken over to the desk
+    // (the left of the screen); anywhere in between it stays as it is, so it never flickers between the two
+    const toWindow = p.x > 0.75 ? 1 : p.x < -0.15 ? 0 : windowLook.current > 0.5 ? 1 : 0
+    stepWindowLook(windowLook, toWindow, dt)
+    const w = windowLook.current * k
+    pos.addScaledVector(WINDOW_LEAN, w)
+
+    // where it looks: down the room at first, then yawing 90 degrees to the left (toward -z) and tipping down to the desk
+    df.subVectors(FINAL_LOOK, fin)
+    const dist = df.length()
+    const pitchEnd = Math.atan2(df.y, Math.hypot(df.x, df.z))
+    const pitchWalk = PITCH_START + (PITCH_PAUSE - PITCH_START) * walkE
+    const yawWalk = START_YAW * (1 - walkE) + Math.atan2(PAUSE_Z - WIN_Z, PAUSE_DIST) * walkE // at the pause: facing the middle of the window
+    const pitchDesk = pitchWalk + (pitchEnd - pitchWalk) * smoothstep(0, 1, turnE)
+    const pitch = pitchDesk + (PITCH_WINDOW - pitchDesk) * w
+    const yawDesk = yawWalk + (Math.PI / 2 - yawWalk) * turnE
+    const edgeL = Math.atan2(pos.z - (WIN_Z - WIN_W / 2), WALL_X - pos.x) // the angles to the window's two edges
+    const edgeR = Math.atan2(pos.z - (WIN_Z + WIN_W / 2), WALL_X - pos.x)
+    const yaw = yawDesk + ((edgeL + edgeR) / 2 - yawDesk) * w // turn to the middle of what the window spans
+    dir.set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.sin(yaw) * Math.cos(pitch))
+    look.copy(pos).addScaledVector(dir, dist)
+
+    // after the click: from the settled view in to the screen
+    pos.lerp(end, camP)
+    look.lerp(poses.center, camP)
+
+    pos.x += (p.x * 1.2 * (1 - w) + 0.6 * sprayView.current) * k // and the view drifts right to keep the sprayer in sight while it works
+    pos.y += p.y * 0.3 * k
+    look.x += (p.x * 2.6 * (1 - w) + 2.4 * sprayView.current) * k
+    look.y += p.y * 0.8 * k
+    setLens(cam, FOV + (FOV_WINDOW - FOV) * w)
     cam.position.copy(pos)
     cam.lookAt(look)
+    writeScreenQuad(cam, poses.center, poses.normal, size.width, size.height) // tell the page where the laptop's screen is, so the portfolio can sit on it
   })
   return null
 }
@@ -132,8 +227,11 @@ const putDown = (pick: RefObject<boolean>) => {
   pick.current = false
 }
 
-function Stage({ opening, onOpened, onStart, pick }: StageProps & { pick: RefObject<boolean> }) {
+function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick }: StageProps & { pick: RefObject<boolean> }) {
   const curtains = useRef<CurtainState>({ value: 1, target: 1 }) // the curtains start open
+  const sprayView = useRef(0) // how far the view follows the sprayer to the right, 0 to 1
+  const wet = useRef(0) // how wet the plants' leaves are after a spray, 0 to 1
+  const windowLook = useRef(0) // how far the visitor has turned in the chair toward the window, 0 to 1 (the night sounds follow it)
   const led = useRef<LedState>(newLed()) // the wall LED follows the time of day
   const gl = useThree((s) => s.gl)
   // the studio is filtered once; every reflective surface shares it
@@ -165,7 +263,7 @@ function Stage({ opening, onOpened, onStart, pick }: StageProps & { pick: RefObj
   const glow = useRef<THREE.PointLight>(null)
   const hover = useRef(false)
 
-  // once the laptop starts opening, the clock goes back to its place and the pointer is plain again
+  // once the camera starts moving in on the laptop, the clock goes back to its place and the pointer is plain again
   useEffect(() => {
     if (!opening) return
     putDown(pick)
@@ -174,32 +272,48 @@ function Stage({ opening, onOpened, onStart, pick }: StageProps & { pick: RefObj
 
   return (
     <>
-      <Rig opening={opening} onOpened={onOpened} handles={handles} glow={glow} hover={hover} />
+      <Rig opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} handles={handles} glow={glow} hover={hover} windowLook={windowLook} sprayView={sprayView} />
       <Lights glow={glow} curtains={curtains} />
-      <Room env={envTarget.texture} curtains={curtains} />
+      <Room env={envTarget.texture} curtains={curtains} windowLook={windowLook} />
       <Desk env={envTarget.texture} />
-      <DeskProps env={envTarget.texture} />
+      <DeskProps env={envTarget.texture} wet={wet} />
+      <SprayBottle env={envTarget.texture} wet={wet} view={sprayView} />
       <WallLed env={envTarget.texture} state={led} />
+      <StickyNotes />
       <Clock env={envTarget.texture} pick={pick} />
-      <Laptop handles={handles} env={envTarget.texture} startable={!opening} hover={hover} onStart={onStart} />
+      <CoffeeCup env={envTarget.texture} />
+      <EarbudsCase env={envTarget.texture} />
+      <group position={[LAPTOP_X, 0, SETUP_Z]}>
+        <Laptop handles={handles} env={envTarget.texture} startable={arrived && !opening} hover={hover} onStart={onStart} />
+      </group>
+      <ContactBlobs blobs={[{ x: -0.2, y: FLOOR_Y + 0.012, z: 6.0, w: 9, d: 9, opacity: 0.6 }]} /> {/* under the chair, on the floor */}
+      {/* the gaming chair, pulled up to the desk in front of the laptop; the visitor's eyes end up on it */}
+      <GamingChair env={envTarget.texture} position={[-0.2, FLOOR_Y, 6.0]} yaw={Math.PI} />
     </>
   )
 }
 
-export default function Scene({ opening, onOpened, onStart }: StageProps) {
+export default function Scene({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart }: StageProps) {
   const pick = useRef(false) // whether the clock is picked up; shared by the clock and the canvas
   return (
+    <>
     <Canvas
       className="scene"
       shadows="percentage"
-      camera={{ fov: 32, near: 0.1, far: 80, position: [0, 2.05, 8.3] }}
+      camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
       onPointerMissed={() => putDown(pick)} // a click on empty space puts the clock down
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping // filmic roll-off keeps the window and the lamps from clipping
+        gl.toneMappingExposure = 1.05
+      }}
     >
       <color attach="background" args={['#0a0c0b']} />
-      <fog attach="fog" args={['#0a0c0b', 16, 45]} />
-      <Stage opening={opening} onOpened={onOpened} onStart={onStart} pick={pick} />
+      <fog attach="fog" args={['#0a0c0b', 60, 140]} />
+      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} onStart={onStart} pick={pick} />
     </Canvas>
+    <div className="scene-vignette" aria-hidden="true" />
+    </>
   )
 }

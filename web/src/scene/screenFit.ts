@@ -1,0 +1,32 @@
+// How the laptop's screen sits in the window once you lean in: not filling it, but leaving the laptop's bezel and the
+// desk around it in view, with the portfolio drawn inside the screen. Shared by the camera (where it stops) and the
+// page (where the portfolio goes), so they always agree.
+import { SCREEN } from './laptop/dims'
+
+export const FOV = 44 // the camera's vertical field of view, degrees
+/** The size the portfolio is laid out at; it is scaled down to fit the laptop's screen. */
+export const DESIGN = { w: 1440, h: Math.round((1440 * SCREEN.h) / SCREEN.w) }
+/** Narrower windows (phones) get the portfolio full screen, as before: it would be too small to read inside the laptop. */
+export const EMBED_MIN_WIDTH = 900
+/** The share of the window the laptop's screen fills when you lean in. */
+export const SCREEN_FILL = 0.78
+
+export const canEmbed = (width: number) => width >= EMBED_MIN_WIDTH
+
+const tanHalf = () => Math.tan((FOV * Math.PI) / 360)
+
+/** How far the camera stands from the screen (scene units) when leaning in. Without the portfolio inside, the screen fills the window. */
+export function engagedDistance(aspect: number, embedded: boolean) {
+  const t = tanHalf()
+  const fit = Math.min(SCREEN.h / (2 * t), SCREEN.w / (2 * t * aspect))
+  return embedded ? fit / SCREEN_FILL : fit
+}
+
+/** Where the laptop's screen is in the window, in pixels, once the camera has leaned in. */
+export function screenRect(width: number, height: number) {
+  const d = engagedDistance(width / height, true)
+  const pxPerUnit = height / 2 / (d * tanHalf())
+  const w = SCREEN.w * pxPerUnit
+  const h = SCREEN.h * pxPerUnit
+  return { x: (width - w) / 2, y: (height - h) / 2, w, h }
+}

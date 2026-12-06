@@ -1,0 +1,41 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { DESIGN } from './scene/screenFit'
+import { quadToMatrix3d, screenQuad } from './scene/screenQuad'
+import { useScreenRect } from './useScreen'
+import { ViewportContext } from './desktop/ViewportContext'
+import './LaptopFrame.css'
+
+/**
+ * Puts the portfolio on the laptop's screen. The page is laid out at a fixed design size, and every frame it is warped
+ * onto the four corners of the screen as the camera sees it, so it sits on the laptop whether the camera is leaning in
+ * (where it can be used) or sitting back at the desk (where it is just the laptop's display, left on). The vw and vh
+ * units it uses are redefined to the design size. `visible` fades it in and out; `interactive` lets it take the mouse.
+ */
+export default function LaptopFrame({ embedded, visible, interactive, children }: { embedded: boolean; visible: boolean; interactive: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const rect = useScreenRect(embedded)
+
+  useEffect(() => {
+    if (!embedded) return
+    let raf = 0
+    const follow = () => {
+      raf = requestAnimationFrame(follow)
+      const el = box.current
+      if (el && screenQuad.valid) el.style.transform = quadToMatrix3d(screenQuad.corners, DESIGN.w, DESIGN.h)
+    }
+    follow()
+    return () => cancelAnimationFrame(raf)
+  }, [embedded])
+
+  if (!embedded || !rect) return <div className={`full-ui${visible ? '' : ' full-ui--hidden'}`}>{children}</div>
+  return (
+    <div
+      ref={box}
+      className={`laptop-ui${visible ? '' : ' laptop-ui--hidden'}${interactive ? '' : ' laptop-ui--still'}`}
+      style={{ width: DESIGN.w, height: DESIGN.h, '--vw': `${DESIGN.w / 100}px`, '--vh': `${DESIGN.h / 100}px` } as CSSProperties}
+    >
+      {/* `scale` is how much smaller the page is on screen when the camera is leaning in (dragging a window needs it) */}
+      <ViewportContext.Provider value={{ w: DESIGN.w, h: DESIGN.h, scale: rect.w / DESIGN.w }}>{children}</ViewportContext.Provider>
+    </div>
+  )
+}

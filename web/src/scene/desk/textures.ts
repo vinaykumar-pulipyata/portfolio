@@ -46,3 +46,42 @@ export function contactShadowTexture(): CanvasTexture {
   t.minFilter = LinearFilter
   return t
 }
+
+/** Light oak floorboards: planks in slightly different tones with dark seams and fine grain. Colour data (sRGB). */
+export function floorTexture(): CanvasTexture {
+  const size = 512
+  const c = canvas(size, size)
+  const ctx = c.getContext('2d')!
+  const rand = seeded(31)
+  const planks = 4 // across the tile
+  const w = size / planks
+  for (let i = 0; i < planks; i++) {
+    // each column is cut into boards of different lengths, with the joints staggered
+    let y = -rand() * 200
+    while (y < size) {
+      const len = 180 + rand() * 220
+      const tone = 150 + rand() * 26
+      ctx.fillStyle = `rgb(${tone + 14},${tone - 2},${tone - 34})`
+      ctx.fillRect(i * w, y, w, len)
+      for (let k = 0; k < 14; k++) {
+        ctx.strokeStyle = rand() < 0.5 ? 'rgba(90,60,30,0.10)' : 'rgba(230,200,160,0.10)'
+        ctx.lineWidth = 0.6 + rand() * 1.6
+        const x = i * w + rand() * w
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.lineTo(x + (rand() - 0.5) * 6, y + len)
+        ctx.stroke()
+      }
+      ctx.fillStyle = 'rgba(40,26,14,0.55)'
+      ctx.fillRect(i * w, y, w, 1.5) // the end joint
+      y += len
+    }
+    ctx.fillStyle = 'rgba(40,26,14,0.5)'
+    ctx.fillRect(i * w, 0, 1.5, size) // the long seam
+  }
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  t.wrapS = t.wrapT = RepeatWrapping
+  t.anisotropy = 8
+  return t
+}

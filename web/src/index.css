@@ -24,6 +24,14 @@ body {
   background: #050805;
   color: #e8ffee;
 }
+.scene-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  /* a faint darkening toward the corners, like a real lens */
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.32) 100%);
+}
 .scene {
   position: fixed !important;
   inset: 0;

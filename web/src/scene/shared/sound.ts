@@ -1,0 +1,519 @@
+// Small sounds made in code, so nothing is downloaded. Audio only starts after a click (browsers require it).
+let ctx: AudioContext | null = null
+
+function audio(): AudioContext | null {
+  try {
+    ctx ??= new AudioContext()
+    if (ctx.state === 'suspended') void ctx.resume()
+    return ctx
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A light switch: a short, dry click (a burst of filtered noise) with a soft low thump under it.
+ * Switching on is a touch higher and brighter than switching off.
+ */
+export function playSwitch(on: boolean) {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+
+  const noise = a.createBuffer(1, Math.floor(a.sampleRate * 0.03), a.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3)
+  const src = a.createBufferSource()
+  src.buffer = noise
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = on ? 3600 : 2600
+  band.Q.value = 1.4
+  const clickGain = a.createGain()
+  clickGain.gain.setValueAtTime(0.5, t)
+  clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.05)
+  src.connect(band).connect(clickGain).connect(a.destination)
+  src.start(t)
+
+  const osc = a.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(on ? 210 : 150, t)
+  osc.frequency.exponentialRampToValueAtTime(on ? 100 : 70, t + 0.06)
+  const thump = a.createGain()
+  thump.gain.setValueAtTime(0.22, t)
+  thump.gain.exponentialRampToValueAtTime(0.001, t + 0.08)
+  osc.connect(thump).connect(a.destination)
+  osc.start(t)
+  osc.stop(t + 0.1)
+}
+
+/** One tick of a clock: a tiny dry knock. `high` and `low` alternate, tick and tock. */
+function playTick(a: AudioContext, high: boolean) {
+  const t = a.currentTime
+  const noise = a.createBuffer(1, Math.floor(a.sampleRate * 0.015), a.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 4)
+  const src = a.createBufferSource()
+  src.buffer = noise
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = high ? 4300 : 3300
+  band.Q.value = 2
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.55, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.03)
+  src.connect(band).connect(g).connect(a.destination)
+  src.start(t)
+
+  // a short wooden body under the click
+  const osc = a.createOscillator()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(high ? 1250 : 980, t)
+  osc.frequency.exponentialRampToValueAtTime(high ? 700 : 560, t + 0.025)
+  const body = a.createGain()
+  body.gain.setValueAtTime(0.14, t)
+  body.gain.exponentialRampToValueAtTime(0.001, t + 0.035)
+  osc.connect(body).connect(a.destination)
+  osc.start(t)
+  osc.stop(t + 0.05)
+}
+
+/**
+ * A clock ticking once a second, in step with the seconds (and so with the flaps turning over):
+ * one tick straight away to answer the click, then tick, tock, tick, tock on every new second.
+ * Returns a function that stops it.
+ */
+export function startTicking(): () => void {
+  const a = audio()
+  if (!a) return () => {}
+  let n = 0
+  const tick = () => playTick(a, n++ % 2 === 0)
+  tick()
+  let interval: ReturnType<typeof setInterval> | undefined
+  const first = setTimeout(() => {
+    tick()
+    interval = setInterval(tick, 1000)
+  }, 1000 - (Date.now() % 1000))
+  return () => {
+    clearTimeout(first)
+    clearInterval(interval)
+  }
+}
+
+/**
+ * The lid of a small earbuds case: a soft plastic snap. Opening is a click with a short rattle of the
+ * hinge; closing is a deeper, firmer "tock".
+ */
+export function playCase(open: boolean) {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const len = Math.floor(a.sampleRate * 0.05)
+  const noise = a.createBuffer(1, len, a.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, open ? 2.2 : 3.2)
+  const src = a.createBufferSource()
+  src.buffer = noise
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = open ? 2300 : 1500
+  band.Q.value = 1.1
+  const g = a.createGain()
+  g.gain.setValueAtTime(open ? 0.45 : 0.55, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.07)
+  src.connect(band).connect(g).connect(a.destination)
+  src.start(t)
+
+  const osc = a.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(open ? 520 : 300, t)
+  osc.frequency.exponentialRampToValueAtTime(open ? 260 : 130, t + 0.07)
+  const body = a.createGain()
+  body.gain.setValueAtTime(0.2, t)
+  body.gain.exponentialRampToValueAtTime(0.001, t + 0.09)
+  osc.connect(body).connect(a.destination)
+  osc.start(t)
+  osc.stop(t + 0.11)
+}
+
+// ---- music: a short lo-fi loop played by the earbuds, made in code ----
+
+const BPM = 72
+const BEAT = 60 / BPM
+// four chords, a bar each: A minor 9, F major 7, C major 9, G 6/9 (note frequencies in Hz)
+const CHORDS: { bass: number; notes: number[] }[] = [
+  { bass: 55, notes: [220, 329.63, 392, 493.88, 523.25] },
+  { bass: 43.65, notes: [174.61, 261.63, 329.63, 440] },
+  { bass: 65.41, notes: [261.63, 392, 493.88, 587.33] },
+  { bass: 49, notes: [196, 293.66, 493.88, 659.25] },
+]
+
+/** A soft electric-piano note: two slightly detuned partials with a quick bloom and a long, gentle fade. */
+function tine(a: AudioContext, dest: AudioNode, freq: number, t: number, len: number, vol: number) {
+  const g = a.createGain()
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(vol, t + 0.008)
+  g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.18)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+  g.connect(dest)
+  for (const [mult, type, amp] of [[1, 'sine', 1], [2.003, 'sine', 0.28], [4.01, 'triangle', 0.06]] as const) {
+    const o = a.createOscillator()
+    o.type = type
+    o.frequency.value = freq * mult
+    const og = a.createGain()
+    og.gain.value = amp
+    o.connect(og).connect(g)
+    o.start(t)
+    o.stop(t + len + 0.05)
+  }
+}
+
+/** A warm pad: a held chord of detuned triangles that swells in and fades out. */
+function pad(a: AudioContext, dest: AudioNode, notes: number[], t: number, len: number, vol: number) {
+  for (const f of notes) {
+    for (const detune of [-5, 5]) {
+      const o = a.createOscillator()
+      o.type = 'triangle'
+      o.frequency.value = f
+      o.detune.value = detune
+      const g = a.createGain()
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(vol, t + 0.6)
+      g.gain.setValueAtTime(vol, t + len - 0.9)
+      g.gain.linearRampToValueAtTime(0, t + len + 0.3)
+      o.connect(g).connect(dest)
+      o.start(t)
+      o.stop(t + len + 0.35)
+    }
+  }
+}
+
+function kick(a: AudioContext, dest: AudioNode, t: number) {
+  const o = a.createOscillator()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(110, t)
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.14)
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.5, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.28)
+  o.connect(g).connect(dest)
+  o.start(t)
+  o.stop(t + 0.3)
+}
+
+function hat(a: AudioContext, dest: AudioNode, t: number, vol: number) {
+  const len = Math.floor(a.sampleRate * 0.04)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3)
+  const s = a.createBufferSource()
+  s.buffer = buf
+  const hp = a.createBiquadFilter()
+  hp.type = 'highpass'
+  hp.frequency.value = 6500
+  const g = a.createGain()
+  g.gain.value = vol
+  s.connect(hp).connect(g).connect(dest)
+  s.start(t)
+}
+
+/**
+ * A calm lo-fi loop: slow chords on an electric piano over a warm pad, a quiet pulse and a soft hat. It fades in,
+ * runs until stopped, and fades out. Returns the function that stops it.
+ */
+export function startMusic(): () => void {
+  const a = audio()
+  if (!a) return () => {}
+  const master = a.createGain()
+  master.gain.setValueAtTime(0, a.currentTime)
+  master.gain.linearRampToValueAtTime(0.3, a.currentTime + 1.4)
+  const tone = a.createBiquadFilter() // warm, a little muffled: the lo-fi colour
+  tone.type = 'lowpass'
+  tone.frequency.value = 2400
+  tone.Q.value = 0.5
+  tone.connect(master).connect(a.destination)
+
+  let bar = 0
+  let nextBar = a.currentTime + 0.15
+  const scheduleBar = (t: number, i: number) => {
+    const chord = CHORDS[i % CHORDS.length]
+    const barLen = BEAT * 4
+    pad(a, tone, chord.notes, t, barLen, 0.018)
+    tine(a, tone, chord.bass, t, barLen * 0.9, 0.26) // the bass
+    // a gentle eighth-note pattern over the chord's notes, a few steps left out so it breathes
+    const pattern = [0, 2, 1, 3, 2, 4, 1, 2]
+    for (let s = 0; s < 8; s++) {
+      if ((i + s) % 5 === 3) continue
+      const f = chord.notes[pattern[s] % chord.notes.length] * 2
+      tine(a, tone, f, t + s * (BEAT / 2) + (s % 2 ? 0.012 : 0), 1.6, 0.075)
+    }
+    kick(a, tone, t)
+    kick(a, tone, t + BEAT * 2.5)
+    for (let b = 0; b < 4; b++) hat(a, tone, t + b * BEAT + BEAT / 2, 0.05)
+  }
+
+  // schedule a little ahead of the audio clock, so the loop never stutters
+  const timer = setInterval(() => {
+    while (nextBar < a.currentTime + 1.2) {
+      scheduleBar(nextBar, bar++)
+      nextBar += BEAT * 4
+    }
+  }, 250)
+
+  return () => {
+    clearInterval(timer)
+    const t = a.currentTime
+    master.gain.cancelScheduledValues(t)
+    master.gain.setValueAtTime(master.gain.value, t)
+    master.gain.linearRampToValueAtTime(0, t + 0.45) // fade out, then everything still scheduled is silent
+    setTimeout(() => master.disconnect(), 800)
+  }
+}
+
+// ---- the night outside the window: crickets, a little moving air, and now and then a firefly's glint ----
+
+interface Ambience {
+  setLevel: (v: number) => void
+  stop: () => void
+}
+
+function startNightAmbience(a: AudioContext): Ambience {
+  const master = a.createGain()
+  master.gain.value = 0
+  master.connect(a.destination)
+
+  // moving air: filtered noise, drifting slowly up and down
+  const len = a.sampleRate * 3
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+  const air = a.createBufferSource()
+  air.buffer = buf
+  air.loop = true
+  const lp = a.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 420
+  const airGain = a.createGain()
+  airGain.gain.value = 0.05
+  const lfo = a.createOscillator()
+  lfo.frequency.value = 0.07
+  const lfoGain = a.createGain()
+  lfoGain.gain.value = 0.03
+  lfo.connect(lfoGain).connect(airGain.gain)
+  air.connect(lp).connect(airGain).connect(master)
+  air.start()
+  lfo.start()
+
+  // crickets: three voices, each a quick trill of pulses on a high note, at their own pace
+  const voices = [
+    { f: 4300, next: 0, gap: 1.1 },
+    { f: 4750, next: 0.4, gap: 0.85 },
+    { f: 5250, next: 0.7, gap: 1.4 },
+  ]
+  let nextGlint = a.currentTime + 1.5
+  const chirp = (f: number, t: number) => {
+    for (let i = 0; i < 3; i++) {
+      const o = a.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = f
+      const g = a.createGain()
+      const s = t + i * 0.06
+      g.gain.setValueAtTime(0, s)
+      g.gain.linearRampToValueAtTime(0.045, s + 0.014)
+      g.gain.linearRampToValueAtTime(0, s + 0.042)
+      o.connect(g).connect(master)
+      o.start(s)
+      o.stop(s + 0.05)
+    }
+  }
+  const glint = (t: number) => {
+    const o = a.createOscillator()
+    o.type = 'sine'
+    const f = 1700 + Math.random() * 1500
+    o.frequency.setValueAtTime(f, t)
+    o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.9)
+    const g = a.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.014, t + 0.12)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6)
+    o.connect(g).connect(master)
+    o.start(t)
+    o.stop(t + 1.7)
+  }
+  const timer = setInterval(() => {
+    const now = a.currentTime
+    for (const v of voices) {
+      if (v.next < now) v.next = now
+      while (v.next < now + 1.2) {
+        chirp(v.f * (1 + (Math.random() - 0.5) * 0.02), v.next)
+        v.next += v.gap * (0.7 + Math.random() * 0.8)
+      }
+    }
+    while (nextGlint < now + 1.2) {
+      glint(nextGlint)
+      nextGlint += 4 + Math.random() * 6
+    }
+  }, 300)
+
+  return {
+    setLevel: (v) => master.gain.setTargetAtTime(0.9 * v * v, a.currentTime, 0.7), // quadratic: the curtains' last bit of opening is quiet
+    stop: () => {
+      clearInterval(timer)
+      master.gain.setTargetAtTime(0, a.currentTime, 0.1)
+      setTimeout(() => {
+        air.stop()
+        lfo.stop()
+        master.disconnect()
+      }, 600)
+    },
+  }
+}
+
+let ambience: Ambience | null = null
+
+/**
+ * Keep the night sounds in step with the scene: playing while it is night and the curtains are open, fading out as they
+ * close and stopping when they are shut. `level` is how open the curtains are (0 to 1). Called every so often; it only
+ * starts once the browser lets audio play (after the visitor's first click).
+ */
+export function syncAmbience(wanted: boolean, level: number) {
+  if (wanted && !ambience) {
+    const a = audio()
+    if (!a || a.state !== 'running') return
+    ambience = startNightAmbience(a)
+  }
+  if (!ambience) return
+  ambience.setLevel(wanted ? level : 0)
+  if (!wanted && level < 0.02) {
+    ambience.stop()
+    ambience = null
+  }
+}
+
+/** A sip of coffee: a soft slurp (filtered noise sweeping up) and then a low swallow. */
+export function playSip() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const len = Math.floor(a.sampleRate * 0.55)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI)
+  const src = a.createBufferSource()
+  src.buffer = buf
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = 3
+  band.frequency.setValueAtTime(900, t)
+  band.frequency.exponentialRampToValueAtTime(2600, t + 0.5)
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.0, t)
+  g.gain.linearRampToValueAtTime(0.16, t + 0.15)
+  g.gain.linearRampToValueAtTime(0, t + 0.55)
+  src.connect(band).connect(g).connect(a.destination)
+  src.start(t)
+  // the swallow, a moment later
+  const o = a.createOscillator()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(190, t + 0.75)
+  o.frequency.exponentialRampToValueAtTime(75, t + 0.95)
+  const og = a.createGain()
+  og.gain.setValueAtTime(0, t + 0.75)
+  og.gain.linearRampToValueAtTime(0.2, t + 0.79)
+  og.gain.exponentialRampToValueAtTime(0.001, t + 1.0)
+  o.connect(og).connect(a.destination)
+  o.start(t + 0.75)
+  o.stop(t + 1.05)
+}
+
+/** Peeling a sticky note off the wall: a short, dry rip of paper with a tiny tack at the end. */
+export function playPeel() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const len = Math.floor(a.sampleRate * 0.28)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(i * 0.9)) * Math.pow(1 - i / len, 1.2) // a rough, ragged noise
+  const src = a.createBufferSource()
+  src.buffer = buf
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = 0.9
+  band.frequency.setValueAtTime(2200, t)
+  band.frequency.exponentialRampToValueAtTime(5200, t + 0.26) // the pitch of the tear rises as it comes away
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.0, t)
+  g.gain.linearRampToValueAtTime(0.32, t + 0.03)
+  g.gain.linearRampToValueAtTime(0, t + 0.28)
+  src.connect(band).connect(g).connect(a.destination)
+  src.start(t)
+  // the last bit of glue letting go
+  const o = a.createOscillator()
+  o.type = 'triangle'
+  o.frequency.setValueAtTime(900, t + 0.24)
+  o.frequency.exponentialRampToValueAtTime(500, t + 0.28)
+  const og = a.createGain()
+  og.gain.setValueAtTime(0, t + 0.24)
+  og.gain.linearRampToValueAtTime(0.1, t + 0.25)
+  og.gain.exponentialRampToValueAtTime(0.001, t + 0.31)
+  o.connect(og).connect(a.destination)
+  o.start(t + 0.24)
+  o.stop(t + 0.33)
+}
+
+/** One squeeze of a plant sprayer: a click of the trigger, then a soft, airy hiss of fine water. */
+export function playSpray() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const click = a.createOscillator()
+  click.type = 'square'
+  click.frequency.setValueAtTime(1800, t)
+  click.frequency.exponentialRampToValueAtTime(700, t + 0.025)
+  const cg = a.createGain()
+  cg.gain.setValueAtTime(0.06, t)
+  cg.gain.exponentialRampToValueAtTime(0.001, t + 0.03)
+  click.connect(cg).connect(a.destination)
+  click.start(t)
+  click.stop(t + 0.04)
+
+  const len = Math.floor(a.sampleRate * 0.5)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+  const src = a.createBufferSource()
+  src.buffer = buf
+  const hp = a.createBiquadFilter()
+  hp.type = 'highpass'
+  hp.frequency.value = 3200
+  const band = a.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.setValueAtTime(7500, t + 0.03)
+  band.frequency.exponentialRampToValueAtTime(5200, t + 0.45)
+  band.Q.value = 0.7
+  const g = a.createGain()
+  g.gain.setValueAtTime(0, t + 0.03)
+  g.gain.linearRampToValueAtTime(0.2, t + 0.07)
+  g.gain.setValueAtTime(0.18, t + 0.2)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.48)
+  src.connect(hp).connect(band).connect(g).connect(a.destination)
+  src.start(t + 0.03)
+}
+
+/** A sticky note pressed back onto the wall: a soft pat. */
+export function playStick() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const o = a.createOscillator()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(260, t)
+  o.frequency.exponentialRampToValueAtTime(120, t + 0.06)
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.14, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.09)
+  o.connect(g).connect(a.destination)
+  o.start(t)
+  o.stop(t + 0.1)
+}

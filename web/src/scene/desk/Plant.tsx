@@ -1,10 +1,17 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { lathe } from '../shared/lathe'
 import { useDispose } from '../shared/useDispose'
 
 /** A small succulent in a terracotta pot: leaves arranged on the golden angle, upright toward the middle. */
-export default function Plant({ env, position, scale = 1 }: { env: THREE.Texture; position: [number, number, number]; scale?: number }) {
+/** After a spray the leaves are wet: shinier and smoother, fading as they dry (a plain function: it mutates the shared material). */
+function glisten(mat: THREE.MeshStandardMaterial, wet: number) {
+  mat.roughness = 0.55 - 0.4 * wet
+  mat.envMapIntensity = 0.5 + 1.0 * wet
+}
+
+export default function Plant({ env, position, scale = 1, wet }: { env: THREE.Texture; position: [number, number, number]; scale?: number; wet: RefObject<number> }) {
   const leaves = useRef<THREE.InstancedMesh>(null)
   const parts = useMemo(() => {
     const pot = lathe([
@@ -26,6 +33,7 @@ export default function Plant({ env, position, scale = 1 }: { env: THREE.Texture
     return { pot, soil, leaf, clay, dirt, green }
   }, [env])
   useDispose(Object.values(parts))
+  useFrame(() => glisten(parts.green, wet.current))
 
   const COUNT = 26
   useLayoutEffect(() => {

@@ -1,3 +1,4 @@
+import { blend, skyAt } from '../room/sky'
 import {
   BackSide,
   BufferAttribute,
@@ -49,7 +50,11 @@ export function studioEnvironment(gl: WebGLRenderer): WebGLRenderTarget {
   }
   softbox(11, 5, 5.5, '#fff4e6', [0, 12, 1]) // large overhead, warm white
   softbox(4, 9, 4.2, '#fff1e0', [-12, 4, 7]) // tall key softbox, front left
-  softbox(1.2, 9, 6.5, '#eef3fa', [12, 4, -7]) // narrow cool strip, back right: the rim highlight
+  // the window: a big soft source on the far-wall side, in the colour of the sky outside right now
+  const sky = skyAt(new Date())
+  const [r, g, b] = blend(sky, '#dcecff', '#ffb98a', '#6f86c8')
+  softbox(9, 11, 1.4 + 6 * sky.day + 3.5 * sky.dusk + 0.9 * sky.night, `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`, [15, 3, 0])
+  softbox(1.2, 9, 4.5, '#eef3fa', [12, 4, -7]) // narrow cool strip, back right: the rim highlight
   softbox(9, 2.6, 1.4, '#fff7ee', [0, 1.2, 13]) // low front card that lifts the palm rest
 
   const pmrem = new PMREMGenerator(gl)

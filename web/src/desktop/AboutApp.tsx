@@ -79,8 +79,9 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
         // Row position in the list, plus the node's offset inside its row. Measuring the node
         // with bounding boxes inside the row is unaffected by the row's fade-up transform
         // (offsetTop would be measured from the wrong ancestor while that transform is applied).
+        const k = li.offsetHeight ? li.getBoundingClientRect().height / li.offsetHeight : 1 // how much the page is scaled on screen (1 full screen)
         const inRow = node
-          ? node.getBoundingClientRect().top - li.getBoundingClientRect().top + node.getBoundingClientRect().height / 2
+          ? (node.getBoundingClientRect().top - li.getBoundingClientRect().top + node.getBoundingClientRect().height / 2) / k
           : 30
         centres[i] = li.offsetTop + inRow
       })
@@ -115,8 +116,9 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
       // the last entries (the last card and bottom padding sit below them even when scrolled to
       // the end), so the line speeds up with scroll progress and lands exactly on the last
       // entry at the bottom. If nothing scrolls, everything counts as read.
-      const base = s.top + half - o.top
-      const olTopInContent = o.top - s.top + scroller.scrollTop
+      const k = scroller.offsetHeight ? s.height / scroller.offsetHeight : 1 // how much the page is scaled on screen (1 full screen)
+      const base = (s.top - o.top) / k + half
+      const olTopInContent = (o.top - s.top) / k + scroller.scrollTop
       const yAtEnd = maxScroll + half - olTopInContent // where the plain half-way line ends up
       const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / maxScroll)) : 1
       const y = Math.min(

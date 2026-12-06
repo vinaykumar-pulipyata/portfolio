@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { canvas, seeded } from '../shared/canvas'
 import { lathe } from '../shared/lathe'
@@ -132,7 +133,14 @@ function leafTexture(): THREE.CanvasTexture {
 }
 
 /** A snake plant in a matte ceramic pot: upright, sword-shaped leaves, the tallest in the middle. */
-export default function SnakePlant({ env, position }: { env: THREE.Texture; position: [number, number, number] }) {
+/** After a spray the leaves are wet: shinier and smoother, fading as they dry (a plain function: it mutates the shared material). */
+function glisten(mat: THREE.MeshPhysicalMaterial, wet: number) {
+  mat.roughness = 0.38 - 0.28 * wet
+  mat.clearcoat = 0.35 + 0.65 * wet
+  mat.envMapIntensity = 0.6 + 1.0 * wet
+}
+
+export default function SnakePlant({ env, position, wet }: { env: THREE.Texture; position: [number, number, number]; wet: RefObject<number> }) {
   const parts = useMemo(() => {
     const rand = seeded(9)
     const skin = leafTexture()
@@ -173,6 +181,8 @@ export default function SnakePlant({ env, position }: { env: THREE.Texture; posi
       leaf: new THREE.MeshPhysicalMaterial({ map: skin, roughness: 0.38, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#c4dba6'), sheenRoughness: 0.5, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.6 }),
     }
   }, [env])
+
+  useFrame(() => glisten(parts.leaf, wet.current))
 
   // scatter the pebbles once
   const stones = useRef<THREE.InstancedMesh>(null)

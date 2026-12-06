@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
+import { playSwitch } from '../shared/sound'
 import { stepLed, toggleLed, type LedState } from './ledState'
-import { LEFT_X } from './wallConst'
+import { WALL_Z } from './wallConst'
 
-// A round LED light on the left wall, (1 unit = 100 mm) (1 unit = 100 mm).
-const DISC = { y: 2.4, z: -1.5, r: 0.27, d: 0.06 }
+// A round LED light at the top left of the wall behind the desk, (1 unit = 100 mm) (1 unit = 100 mm).
+const DISC = { x: -4.9, y: 3.85, r: 0.5, d: 0.07 }
 
 /** Apply the light's brightness to its glow and its light (a plain function: it runs every frame). */
 function applyLed(v: number, diffuser: THREE.MeshBasicMaterial, light: THREE.PointLight | null, wash: THREE.PointLight | null, room: THREE.PointLight | null) {
-  diffuser.color.setRGB(0.16 + 0.84 * v, 0.14 + 0.8 * v, 0.1 + 0.68 * v) // warm white; faintly lit even when off, like a real diffuser
-  if (light) light.intensity = 24 * v
-  if (room) room.intensity = 30 * v
-  if (wash) wash.intensity = 16 * v
+  diffuser.color.setScalar(0.3 + 0.7 * v) // pure white; faintly lit even when off, like a real diffuser
+  if (light) light.intensity = 80 * v
+  if (room) room.intensity = 110 * v
+  if (wash) wash.intensity = 45 * v
 }
 
 /**
- * An LED disc: an aluminium housing and bezel with a frosted diffuser, and warm lights that wash the
+ * An LED disc: an aluminium housing and bezel with a frosted diffuser, and white lights that wash the
  * wall and fill the room. It comes on by itself when it gets dark; click it to switch it.
  */
 export default function WallLed({ env, state }: { env: THREE.Texture; state: RefObject<LedState> }) {
@@ -28,10 +29,10 @@ export default function WallLed({ env, state }: { env: THREE.Texture; state: Ref
     () => ({
       housing: new THREE.CylinderGeometry(DISC.r, DISC.r, DISC.d, 64), // a puck, its axis turned to face out of the wall
       bezel: new THREE.TorusGeometry(DISC.r - 0.01, 0.018, 12, 64),
-      diffuser: new THREE.CircleGeometry(DISC.r - 0.045, 64),
+      diffuser: new THREE.RingGeometry(DISC.r * 0.58, DISC.r - 0.06, 64),
       screw: new THREE.CylinderGeometry(0.012, 0.012, 0.01, 12),
-      alu: new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.34, metalness: 1, envMap: env, envMapIntensity: 1 }),
-      glow: new THREE.MeshBasicMaterial({ color: '#2a2418', toneMapped: false }),
+      alu: new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.4, metalness: 0.75, envMap: env, envMapIntensity: 0.9 }), // a matte black housing, the ring is the light
+      glow: new THREE.MeshBasicMaterial({ color: '#4d4d4d', toneMapped: false }),
     }),
     [env],
   )
@@ -45,22 +46,23 @@ export default function WallLed({ env, state }: { env: THREE.Texture; state: Ref
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     toggleLed(state)
+    playSwitch(state.current.manual === true) // the click you hear is the new state: on or off
   }
   const cursor = (c: string) => () => {
     document.body.style.cursor = c
   }
-  const x = LEFT_X + DISC.d / 2 + 0.005
+  const z = WALL_Z + DISC.d / 2 + 0.005
 
   return (
-    <group name="WallLed" position={[x, DISC.y, DISC.z]} rotation={[0, Math.PI / 2, 0]} onClick={onClick} onPointerOver={cursor('pointer')} onPointerOut={cursor('')}>
+    <group name="WallLed" position={[DISC.x, DISC.y, z]} onClick={onClick} onPointerOver={cursor('pointer')} onPointerOut={cursor('')}>
       <mesh name="LedHousing" geometry={stuff.housing} material={stuff.alu} rotation={[Math.PI / 2, 0, 0]} castShadow />
       <mesh geometry={stuff.bezel} material={stuff.alu} position={[0, 0, DISC.d / 2]} />
       <mesh name="LedDiffuser" geometry={stuff.diffuser} material={stuff.glow} position={[0, 0, DISC.d / 2 + 0.002]} />
       {/* the light: one just in front of the disc, a softer one further out to wash the wall and the room */}
-      <pointLight ref={light} position={[0.1, 0, 0.35]} intensity={0} distance={7} decay={2} color="#ffe2b8" />
-      <pointLight ref={wash} position={[0.1, 0.1, 1.3]} intensity={0} distance={9} decay={2} color="#ffe9cf" />
+      <pointLight ref={light} position={[0.1, 0, 0.35]} intensity={0} distance={7} decay={2} color="#ffffff" />
+      <pointLight ref={wash} position={[0.1, 0.1, 1.3]} intensity={0} distance={9} decay={2} color="#ffffff" />
       {/* and one out in the room, so the whole room brightens, not only the wall */}
-      <pointLight ref={room} position={[0.4, 0.8, 3.2]} intensity={0} distance={16} decay={2} color="#ffeed6" />
+      <pointLight ref={room} position={[0.4, 0.8, 5.5]} intensity={0} distance={20} decay={2} color="#ffffff" />
     </group>
   )
 }

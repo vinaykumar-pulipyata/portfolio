@@ -2,23 +2,23 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { stepCurtains, toggleCurtains, type CurtainState } from './curtainState'
-import { WALL_Z } from './wallConst'
+import { WALL_Z, WIN_BOTTOM, WIN_TOP, WIN_W } from './wallConst'
 
 // ---- spec, in scene units (1 unit = 100 mm) ----
-const ROD_Y = 3.22
+const ROD_Y = WIN_TOP + 0.32
 const ROD_Z = WALL_Z + 0.42
-const ROD_HALF = 3.0 // half the rod length
-const PANEL_W = 2.65 // each panel, fully spread: the two meet in the middle with a little overlap
-const PANEL_H = 2.55
-const OUTER = 2.6 // x of the outer edge of each panel
+const OUTER = WIN_W / 2 + 0.55 // x of the outer edge of each panel
+const ROD_HALF = OUTER + 0.2 // half the rod length
+const PANEL_W = OUTER + 0.05 // each panel, fully spread: the two meet in the middle with a little overlap
+const PANEL_H = ROD_Y - 0.05 - (WIN_BOTTOM - 0.3) // from the rod down to just below the sill
 const BUNCH = 0.2 // how wide a panel is, relative to spread, when the curtain is drawn aside
 
 /** Gathered linen: sine pleats that are a little deeper toward the hem, and a hem that is not perfectly straight. */
 function curtainGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.PlaneGeometry(PANEL_W, PANEL_H, 110, 30)
+  const geo = new THREE.PlaneGeometry(PANEL_W, PANEL_H, Math.round(PANEL_W * 22), 60)
   geo.translate(PANEL_W / 2, -PANEL_H / 2, 0) // hangs from the origin, spreading toward +x
   const pos = geo.attributes.position
-  const pitch = PANEL_W / 9
+  const pitch = 0.32 // the width of one pleat
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i)
     const y = pos.getY(i)
@@ -101,7 +101,7 @@ export default function Curtains({ env, state }: { env: THREE.Texture; state: Re
           <mesh geometry={stuff.cap} material={stuff.metal} position={[s * (ROD_HALF - 0.02), ROD_Y, ROD_Z]} rotation={[0, 0, Math.PI / 2]} />
         </group>
       ))}
-      {[-2.2, 0, 2.2].map((x) => (
+      {[-OUTER * 0.85, 0, OUTER * 0.85].map((x) => (
         <mesh key={x} geometry={stuff.bracket} material={stuff.metal} position={[x, ROD_Y, (WALL_Z + ROD_Z) / 2]} rotation={[Math.PI / 2, 0, 0]} />
       ))}
 

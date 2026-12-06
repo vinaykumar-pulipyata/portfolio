@@ -1,0 +1,46 @@
+/* the portfolio on the laptop's screen: a clipped box over the screen, holding a full-size page scaled down to fit */
+.laptop-ui {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #000;
+  transform-origin: 0 0; /* the page is warped onto the laptop's screen from its top-left corner (see LaptopFrame) */
+  transition: opacity 0.5s ease;
+}
+/* at the desk the display is just on: it shows, but it takes no mouse, so a click on it reaches the laptop */
+.laptop-ui--still,
+.laptop-ui--still * {
+  pointer-events: none !important;
+}
+.laptop-ui--hidden {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0s 0.35s;
+}
+/* full screen (phones, or when the 3D scene cannot run) */
+.full-ui--hidden {
+  display: none;
+}
+
+.laptop-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: clamp(16px, 4vh, 40px);
+  z-index: 11;
+  text-align: center;
+  font: 500 14px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: laptop-hint 5s ease both;
+}
+@keyframes laptop-hint {
+  0% { opacity: 0; transform: translateY(6px); }
+  12%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}

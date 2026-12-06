@@ -1,3 +1,4 @@
+import { useViewport } from './ViewportContext'
 import { useRef, type Dispatch, type PointerEvent } from 'react'
 import { appById } from './apps'
 import { MENU_H, type WinState } from './useWindows'
@@ -16,6 +17,7 @@ const isMobile = () => window.matchMedia('(max-width: 700px)').matches
 export default function Window({ win, dispatch }: Props) {
   const app = appById(win.id)
   const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null)
+  const vp = useViewport()
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     dispatch({ type: 'focus', id: win.id })
@@ -27,8 +29,9 @@ export default function Window({ win, dispatch }: Props) {
     const d = drag.current
     if (!d) return
     // keep the title bar reachable
-    const x = Math.min(window.innerWidth - 120, Math.max(120 - (win.w ?? app.size.w), d.x + e.clientX - d.px))
-    const y = Math.min(window.innerHeight - 40, Math.max(MENU_H, d.y + e.clientY - d.py))
+    // the page can be scaled down (on the laptop's screen), so a pointer move of 1 px is more than 1 px of page
+    const x = Math.min(vp.w - 120, Math.max(120 - (win.w ?? app.size.w), d.x + (e.clientX - d.px) / vp.scale))
+    const y = Math.min(vp.h - 40, Math.max(MENU_H, d.y + (e.clientY - d.py) / vp.scale))
     dispatch({ type: 'move', id: win.id, x, y })
   }
   const onUp = () => {

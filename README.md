@@ -1,7 +1,7 @@
 # Portfolio: Vinay Kumar Pulipyata
 
 An interactive portfolio that feels like switching on and using a laptop.
-A visitor sees a boot sequence, a closed laptop on a desk, the laptop opening, a title screen, then a macOS-style desktop with the sections as apps.
+A visitor sees a boot sequence, a first-person walk through a room toward a window, then a turn left to a wall-mounted desk, a closed laptop on it, the laptop opening, a title screen, then a macOS-style desktop with the sections as apps.
 
 The site lives in [`web/`](web/). Source images and design references are in [`design-references/`](design-references/).
 

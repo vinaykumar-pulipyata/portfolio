@@ -3,20 +3,22 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { lathe } from '../../shared/lathe'
+import { startTicking } from '../../shared/sound'
+import { SETUP_Z } from '../../room/wallConst'
 import { CANVAS_H, CANVAS_W, FlapBoard } from './clockFace'
 
-// ---- spec, in scene units (1 unit = 100 mm): a flap clock on a stem, about 145 mm tall ----
+// ---- spec, in scene units (1 unit = 100 mm): a flap clock on a stem, about 200 mm tall ----
 const BASE_R = 0.42 // round stand
 const BASE_H = 0.07
 const STEM_R = 0.04
-const STEM_TOP = 0.95 // where the stem meets the head
+const STEM_TOP = 1.5 // where the stem meets the head
 const HEAD = { w: 1.24, h: 0.5, d: 0.2 } // white head that holds the display
 const HEAD_Y = STEM_TOP + HEAD.h / 2 - 0.04 // the stem goes a little way into the head
 const HEAD_TILT = -0.14 // leans back, so the face looks up toward you
 const TOTAL_H = HEAD_Y + HEAD.h / 2 + 0.03
 
-/** Where the clock stands on the desk, left of the laptop and turned a little toward it. */
-const REST_POS = new THREE.Vector3(-2.5, 0, -0.4)
+/** Where the clock stands on the desk, in the desk's left corner, turned a little toward the laptop. */
+const REST_POS = new THREE.Vector3(-4.4, 0, -1.0 + SETUP_Z)
 const REST_YAW = 0.35
 const PICK_DISTANCE = 3.4 // how far in front of the camera it floats when picked up
 
@@ -43,6 +45,16 @@ const moveClock = (g: THREE.Group, pos: THREE.Vector3, quat: THREE.Quaternion, k
 const togglePick = (pick: RefObject<boolean>) => {
   pick.current = !pick.current
 }
+
+/** Tick while the clock is in your hands: start when it is picked up, stop when it is put back, however that happens (a plain function: it runs every frame). */
+const syncTicking = (stop: RefObject<(() => void) | null>, picked: boolean) => {
+  if (picked && !stop.current) stop.current = startTicking()
+  else if (!picked && stop.current) {
+    stop.current()
+    stop.current = null
+  }
+}
+
 const putDown = (pick: RefObject<boolean>) => {
   pick.current = false
 }
@@ -54,6 +66,7 @@ const putDown = (pick: RefObject<boolean>) => {
  */
 export default function Clock({ env, pick }: { env: THREE.Texture; pick: RefObject<boolean> }) {
   const root = useRef<THREE.Group>(null)
+  const stopTick = useRef<(() => void) | null>(null)
 
   const stuff = useMemo(() => {
     const canvas = document.createElement('canvas')
@@ -92,6 +105,8 @@ export default function Clock({ env, pick }: { env: THREE.Texture; pick: RefObje
     ;[stuff.base, stuff.foot, stuff.ring, stuff.stem, stuff.collar, stuff.joint, stuff.head, stuff.bezel, stuff.screw, stuff.screen, stuff.glass, stuff.caseMat, stuff.standMat, stuff.brass, stuff.rubber, stuff.bezelMat, stuff.glassMat].forEach((x) => x.dispose())
   }, [stuff])
 
+  useEffect(() => () => stopTick.current?.(), []) // silence on the way out
+
   // Esc puts it down
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,6 +127,7 @@ export default function Clock({ env, pick }: { env: THREE.Texture; pick: RefObje
     if (!g) return
 
     refreshFace(stuff.board, stuff.ctx, stuff.face) // the first frame paints the face before anything is shown
+    syncTicking(stopTick, pick.current)
 
     // pose: on the desk, or floating in front of the camera and facing it
     const k = 1 - Math.exp(-dt * 6)

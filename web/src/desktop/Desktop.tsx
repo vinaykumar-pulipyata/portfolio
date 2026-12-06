@@ -6,6 +6,7 @@ import Dock from './Dock'
 import Window from './Window'
 import ShutdownOverlay from './ShutdownOverlay'
 import { DesktopContext } from './DesktopContext'
+import { useViewport } from './ViewportContext'
 import './desktop.css'
 
 const CLOSE_STEP_MS = 220 // gap between closing one window and the next
@@ -15,6 +16,8 @@ const COUNTDOWN_FROM = 5 // the dialog stays up for this many seconds
 export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
   const [state, dispatch] = useWindows()
   const wins = Object.values(state.wins)
+  const viewport = useViewport() // the size the portfolio is laid out in (inside the laptop's screen it is not the window's)
+  const vp = useRef(viewport) // the auto-open below reads it once, when it fires
   const [phase, setPhase] = useState<'idle' | 'closing' | 'countdown'>('idle')
   const [count, setCount] = useState(COUNTDOWN_FROM)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -22,7 +25,7 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
   const running = useMemo(() => new Set<AppId>(wins.map((w) => w.id)), [wins])
 
   const open = (id: AppId) =>
-    dispatch({ type: 'open', id, vw: window.innerWidth, vh: window.innerHeight })
+    dispatch({ type: 'open', id, vw: viewport.w, vh: viewport.h })
   const close = (id: AppId) => dispatch({ type: 'close', id })
 
   const later = (ms: number, fn: () => void) => {
@@ -33,7 +36,7 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
   useEffect(() => {
     const t = setTimeout(
       () =>
-        dispatch({ type: 'open', id: 'about', vw: window.innerWidth, vh: window.innerHeight, slow: true }),
+        dispatch({ type: 'open', id: 'about', vw: vp.current.w, vh: vp.current.h, slow: true }),
       900,
     )
     timers.current.push(t)

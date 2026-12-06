@@ -8,7 +8,7 @@ const touch = () => window.matchMedia('(pointer: coarse)').matches
  * starts the sequence); this pill is the same action as a real button, so keyboard and screen-reader
  * users can start it too (Enter or Space work anywhere).
  */
-export default function StartHint({ onStart }: { onStart: () => void }) {
+export default function StartHint({ onStart, away = false }: { onStart: () => void; away?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -22,9 +22,9 @@ export default function StartHint({ onStart }: { onStart: () => void }) {
 
   return (
     <div className="hint">
-      <button className="hint__pill" onClick={onStart} aria-label="Start: open the laptop">
+      <button className="hint__pill" onClick={onStart} aria-label={away ? 'Back to the laptop' : 'Start: open the laptop'}>
         <span className="hint__dot" aria-hidden="true" />
-        {touch() ? 'Tap the laptop to start' : 'Click the laptop to start'}
+        {away ? (touch() ? 'Tap the laptop to go back' : 'Click the laptop to go back') : touch() ? 'Tap the laptop to start' : 'Click the laptop to start'}
       </button>
     </div>
   )

@@ -4,7 +4,7 @@ Status: IN PROGRESS. Open items are marked **[TBD]**. For how to run and edit th
 
 ## 1. Concept
 An interactive portfolio that feels like turning on and using a laptop.
-Sequence: boot (real preparation steps) -> closed laptop, click to start -> laptop opens -> title screen -> macOS-style desktop -> About opens automatically.
+Sequence: boot (real preparation steps) -> camera walks in at eye level toward the big window (a gaming chair in front of it), pauses, turns 90 degrees left to the wall-mounted desk, and settles -> closed laptop, click to start -> laptop opens and the camera leans in (the laptop's frame stays in view) -> title screen and macOS-style desktop on the laptop's screen; moving the mouse away from the screen goes back to the desk -> About opens automatically.
 
 ## 2. Experience flow (as built)
 
