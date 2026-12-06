@@ -56,6 +56,99 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
     return () => io.disconnect()
   }, [])
 
+  // Scroll colour: a line fills down the timeline as you read, shifting from blue through purple
+  // and pink to orange. Entries you have scrolled past take their own colour from the line.
+  useEffect(() => {
+    const ol = list.current
+    const scroller = ol?.closest<HTMLElement>('.about__main')
+    if (!ol || !scroller) return
+    const rows = Array.from(ol.querySelectorAll<HTMLElement>('.tl__item'))
+    const START = 215 // blue
+    const SPAN = 175 // ...through purple and pink to orange
+    const hueAt = (f: number) => (START + SPAN * f) % 360
+    let raf = 0
+
+    // The pipe runs from the first entry's node to the last one's (nothing below it), and the
+    // colour range is spread over exactly that length. Measured again whenever the list resizes.
+    const centres: number[] = []
+    let top = 0 // y of the first node's centre, px from the top of the list
+    let len = 0 // pipe length: first node centre to last node centre
+    const paintRows = () => {
+      rows.forEach((li, i) => {
+        const node = li.querySelector<HTMLElement>('.tl__node, .tl__dot')
+        // Row position in the list, plus the node's offset inside its row. Measuring the node
+        // with bounding boxes inside the row is unaffected by the row's fade-up transform
+        // (offsetTop would be measured from the wrong ancestor while that transform is applied).
+        const inRow = node
+          ? node.getBoundingClientRect().top - li.getBoundingClientRect().top + node.getBoundingClientRect().height / 2
+          : 30
+        centres[i] = li.offsetTop + inRow
+      })
+      top = centres[0] ?? 0
+      len = Math.max(0, (centres[centres.length - 1] ?? 0) - top)
+      if (rows.length > 1 && len < 4) {
+        // measurement failed (e.g. list not laid out yet): fall back to the full-height pipe
+        // rather than drawing no pipe at all
+        ol.style.removeProperty('--tl-top')
+        ol.style.removeProperty('--tl-len')
+      } else {
+        ol.style.setProperty('--tl-top', `${top}px`)
+        ol.style.setProperty('--tl-len', `${len}px`)
+      }
+      rows.forEach((li, i) => {
+        const f = len ? Math.min(1, Math.max(0, (centres[i] - top) / len)) : 0
+        const hue = hueAt(f)
+        li.style.setProperty('--c', `hsl(${hue} 85% 55%)`)
+        li.style.setProperty('--c-glow', `hsl(${hue} 85% 55% / 0.4)`)
+      })
+    }
+
+    const update = () => {
+      raf = 0
+      const s = scroller.getBoundingClientRect()
+      const o = ol.getBoundingClientRect()
+      const half = scroller.clientHeight * 0.5
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight
+      const last = centres[centres.length - 1] ?? 0
+
+      // Reading line, in list coordinates: half-way down the pane. Half-way alone can never reach
+      // the last entries (the last card and bottom padding sit below them even when scrolled to
+      // the end), so the line speeds up with scroll progress and lands exactly on the last
+      // entry at the bottom. If nothing scrolls, everything counts as read.
+      const base = s.top + half - o.top
+      const olTopInContent = o.top - s.top + scroller.scrollTop
+      const yAtEnd = maxScroll + half - olTopInContent // where the plain half-way line ends up
+      const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / maxScroll)) : 1
+      const y = Math.min(
+        ol.offsetHeight,
+        Math.max(0, maxScroll > 0 ? base + progress * Math.max(0, last - yAtEnd) : last),
+      )
+
+      const p = len ? Math.min(1, Math.max(0, (y - top) / len)) : 0 // how far along the pipe
+      ol.style.setProperty('--tl-p', (p * 100).toFixed(2))
+      ol.style.setProperty('--tl-hue', hueAt(p).toFixed(1))
+      rows.forEach((li, i) => li.classList.toggle('tl__item--passed', centres[i] <= y + 0.5))
+    }
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    paintRows()
+    update()
+    scroller.addEventListener('scroll', schedule, { passive: true })
+    const ro = new ResizeObserver(() => {
+      paintRows()
+      schedule()
+    })
+    ro.observe(ol)
+    ro.observe(scroller)
+    return () => {
+      scroller.removeEventListener('scroll', schedule)
+      ro.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
   if (items.length === 0) return <p className="about__empty">Details coming soon.</p>
 
   return (
