@@ -12,3 +12,10 @@ web/*.local
 
 # Third-party reference screenshot, kept locally only
 design-references/About.png
+
+# AI skills and agent files: local tooling, never committed
+.agents/
+.claude/skills/
+.claude/agents/
+.taste-skill/
+skills-lock.json

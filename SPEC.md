@@ -4,16 +4,17 @@ Status: IN PROGRESS. Open items are marked **[TBD]**. For how to run and edit th
 
 ## 1. Concept
 An interactive portfolio that feels like turning on and using a laptop.
-Sequence: laptop opens -> boot/loading on its screen -> title screen -> macOS-style desktop -> About opens automatically.
+Sequence: boot (real preparation steps) -> closed laptop, click to start -> laptop opens -> title screen -> macOS-style desktop -> About opens automatically.
 
 ## 2. Experience flow (as built)
 
-1. **Laptop opens (3D).** Closed laptop on a desk, short pause, lid opens (~1.4 s), camera pushes in (~2.2 s) until the screen fills the viewport. Reduced-motion: ~4x faster, no idle sway.
-2. **Boot / loading screen (hybrid).** Terminal-style lines, each tied to a real asset load; progress bar is the lower of real byte progress and elapsed time; minimum 2 s, no maximum; Skip link. Failed assets show "failed" and don't block.
-3. **Title screen.** "{Name} / Portfolio" and `Press Enter to begin` (`Tap to begin` on touch). Enter or click proceeds.
-4. **Desktop.** Fades in over the scene (scene is then unmounted). Menu bar, always-visible dock, About window opens slowly on its own (~0.9 s after the desktop appears, ~1.6 s animation).
+1. **Boot (first).** Terminal-style lines, each a real preparation step reported by the code that does it: 3D engine chunk, studio lighting (reflection environment), textures, laptop model, keyboard, desk props, shader compilation (done ahead so the first visible frame never stutters), icons. A line ticks only when its step is done; the bar is the share of steps finished; minimum 2 s; a step that never reports in is shown as failed after 12 s and the boot carries on; Skip link. The 3D scene mounts hidden under the boot screen and prepares itself. If the scene cannot start (no WebGL), the page skips the laptop and goes to the title screen.
+2. **Closed laptop (3D).** Waits for a click (hover cracks the lid; Enter or Space also starts it).
+3. **Laptop opens.** The lid opens on a damped spring (settled in ~1.3 s), the screen wakes, camera pushes in (~2.3 s) until the screen fills the viewport. Reduced-motion: ~4x faster, no idle sway.
+4. **Title screen.** "{Name} / Portfolio" and `Press Enter to begin` (`Tap to begin` on touch). Enter or click proceeds.
+5. **Desktop.** Fades in over the scene (scene is then unmounted). Menu bar, always-visible dock, About window opens slowly on its own (~0.9 s after the desktop appears, ~1.6 s animation).
 
-Returning-visitor behaviour (skip steps 1-3) **[TBD]**.
+Returning-visitor behaviour (skip steps 1-4) **[TBD]**.
 
 ## 3. Desktop
 
@@ -80,7 +81,7 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 |---|-----------|--------|
 | 1 | Scaffold + boot screen with real asset loader | Done |
 | 2 | Title screen | Done |
-| 3 | 3D laptop + lid-open animation (placeholder model) | Done |
+| 3 | 3D laptop (procedural 14-inch notebook, studio lighting, spring-damped lid) + lid-open animation | Done |
 | 4 | Desktop shell: wallpaper, menu bar, dock, windows | Done |
 | 5 | About + Contact apps | Done (About text partly TBD) |
 | 6 | Spotlight | Not started |

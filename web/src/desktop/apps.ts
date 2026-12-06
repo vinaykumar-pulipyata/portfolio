@@ -22,9 +22,12 @@ export interface AppDef {
 // Dock order. Sections per SPEC.md 3.1.
 export const apps: AppDef[] = [
   { id: 'about', icon: '/icons/about.svg', name: 'About', title: 'About', glyph: '🙂', tile: 'linear-gradient(#5ec8ff,#1f6fe0)', size: { w: 900, h: 600 }, fill: 0.9 },
-  { id: 'resume', icon: '/icons/resume.png', name: 'Resume', title: 'Resume.pdf', glyph: '📄', tile: 'linear-gradient(#ffb36b,#ef6a2a)', size: { w: 700, h: 500 } },
-  { id: 'terminal', icon: '/icons/terminal.png', name: 'Terminal', title: 'Terminal', glyph: '⌨️', tile: 'linear-gradient(#444,#111)', size: { w: 900, h: 560 }, fill: 0.7, dark: true },
-  { id: 'contact', icon: '/icons/contact.png', name: 'Contact', title: 'Contact', glyph: '✉️', tile: 'linear-gradient(#6fb6ff,#2d6cf0)', size: { w: 680, h: 700 }, fit: true },
+  { id: 'resume', icon: '/icons/resume.svg', name: 'Resume', title: 'Resume.pdf', glyph: '📄', tile: 'linear-gradient(#ffb36b,#ef6a2a)', size: { w: 700, h: 500 } },
+  { id: 'terminal', icon: '/icons/terminal.svg', name: 'Terminal', title: 'Terminal', glyph: '⌨️', tile: 'linear-gradient(#444,#111)', size: { w: 900, h: 560 }, fill: 0.7, dark: true },
+  { id: 'contact', icon: '/icons/contact.svg', name: 'Contact', title: 'Contact', glyph: '✉️', tile: 'linear-gradient(#6fb6ff,#2d6cf0)', size: { w: 680, h: 700 }, fit: true },
 ]
+
+/** The Settings icon at the end of the dock (it is a menu, not an app window, so it is not in `apps`). */
+export const SETTINGS_ICON = '/icons/settings.svg'
 
 export const appById = (id: AppId) => apps.find((a) => a.id === id)!

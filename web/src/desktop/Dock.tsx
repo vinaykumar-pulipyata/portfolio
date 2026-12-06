@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { apps, type AppId } from './apps'
+import { apps, SETTINGS_ICON, type AppId } from './apps'
 import DockIcon from './DockIcon'
 
 // Settings is not an app window: it only offers system actions in a small menu.
 const settings = {
-  icon: '/icons/settings.png',
+  icon: SETTINGS_ICON,
   glyph: '⚙️',
   tile: 'linear-gradient(#a3a9b5,#4a4f59)',
 }

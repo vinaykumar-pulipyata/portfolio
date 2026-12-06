@@ -1,0 +1,83 @@
+/* The "click the laptop to start" instruction, over the closed laptop. */
+.hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: clamp(24px, 7vh, 64px);
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none; /* only the pill takes clicks, so the 3D scene underneath stays clickable */
+  animation: hint-in 0.9s 0.5s var(--ease-out, cubic-bezier(0.22, 0.8, 0.2, 1)) both;
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.hint__pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(241, 237, 226, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 28, 24, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #f1ede2;
+  font: 500 15px/1 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.8, 0.2, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.hint__pill:hover,
+.hint__pill:focus-visible {
+  transform: translateY(-2px);
+  background: rgba(30, 42, 36, 0.7);
+  border-color: rgba(241, 237, 226, 0.45);
+}
+.hint__pill:focus-visible {
+  outline: 2px solid #dfe6d3;
+  outline-offset: 3px;
+}
+.hint__pill:active {
+  transform: translateY(1px) scale(0.98);
+}
+.hint__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9cc784;
+  box-shadow: 0 0 0 0 rgba(156, 199, 132, 0.6);
+  animation: hint-pulse 2.2s ease-out infinite;
+}
+@keyframes hint-pulse {
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgba(156, 199, 132, 0);
+  }
+}
+.hint__sub {
+  margin: 0;
+  font: 400 12px/1.4 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.04em;
+  color: rgba(241, 237, 226, 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint,
+  .hint__dot {
+    animation: none;
+  }
+  .hint__pill {
+    transition: none;
+  }
+}
