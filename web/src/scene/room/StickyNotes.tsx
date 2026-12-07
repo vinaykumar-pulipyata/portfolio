@@ -113,9 +113,12 @@ const PEEL = 0.28 // seconds for the note to come away from the wall
 const FALL = 0.55 // seconds for it to drop and fade
 
 /** One frame of a note's life: stuck, peeling off from the bottom, falling and fading, gone (a plain function: it mutates the scene objects). */
-function stepNote(g: THREE.Group, mat: THREE.Material, rest: { x: number; y: number; z: number }, size: number, start: number, now: number, born: number) {
+function stepNote(g: THREE.Group, mat: THREE.Material, rest: { x: number; y: number; z: number; rot: number }, size: number, start: number, now: number, born: number) {
   if (start < 0) {
-    // stuck to the wall: a new note pats down onto it, a little large and see-through at first
+    // stuck to the wall, exactly at its place: a note that was peeled off left its group tipped and dropped, so every frame it is put back
+    g.position.set(rest.x, rest.y + size / 2, rest.z)
+    g.rotation.set(0, 0, rest.rot)
+    // a new note pats down onto it, a little large and see-through at first
     const p = smooth01((now - born) / POP)
     g.scale.setScalar(1.25 - 0.25 * p)
     mat.opacity = p
@@ -157,7 +160,7 @@ export default function StickyNotes() {
       }
       if (starts.current[i] === -2) starts.current[i] = now
       const st = starts.current[i] ?? -1
-      stepNote(g, n.mat, { x: n.x, y: n.y, z: n.z }, n.size, st, now, born.current[i])
+      stepNote(g, n.mat, { x: n.x, y: n.y, z: n.z, rot: n.rot }, n.size, st, now, born.current[i])
       if (st >= 0 && now - st > PEEL + FALL) gone++
     })
     // the wall is bare: after a pause, new notes go up
@@ -188,7 +191,7 @@ export default function StickyNotes() {
     <group name="StickyNotes">
       {notes.map((n, i) => (
         // each note hangs from its top edge, so it can peel away from the bottom
-        <group key={i} ref={(g) => { groups.current[i] = g }} position={[n.x, n.y + n.size / 2, n.z]} rotation={[0, 0, n.rot]}>
+        <group key={`${round}-${i}`} ref={(g) => { groups.current[i] = g }} position={[n.x, n.y + n.size / 2, n.z]} rotation={[0, 0, n.rot]}>
           <mesh name="StickyNote" geometry={n.geo} material={n.mat} position={[0, -n.size / 2, 0]} castShadow receiveShadow onClick={peelOff(i)} onPointerOver={cursor('pointer')} onPointerOut={cursor('')} />
         </group>
       ))}
