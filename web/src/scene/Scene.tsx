@@ -9,6 +9,8 @@ import Desk from './desk/Desk'
 import DeskProps from './desk/DeskProps'
 import ContactBlobs from './desk/ContactBlobs'
 import EarbudsCase from './desk/EarbudsCase'
+import Batmobile from './desk/batmobile/Batmobile'
+import { REST as TUMBLER_REST } from './desk/batmobile/config'
 import PirateShipDisplay from './desk/pirate/PirateShipDisplay'
 import GamingChair from './desk/GamingChair'
 import Laptop, { type LaptopHandles } from './laptop/Laptop'
@@ -119,6 +121,7 @@ function Rig({
     return { center: new THREE.Vector3(LAPTOP_X, open.cy, open.cz + SETUP_Z), normal: new THREE.Vector3(0, open.ny, open.nz) }
   }, [])
   const sway = useRef({ x: 0, y: 0 }) // the pointer, smoothed
+  const edge = useRef(0) // the pointer's x, smoothed quickly: it decides when you turn to the window (the slow sway above must not delay that)
   const scratch = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), end: new THREE.Vector3(), fin: new THREE.Vector3(), from: new THREE.Vector3(), dir: new THREE.Vector3(), df: new THREE.Vector3() })
 
   useFrame((state, dt) => {
@@ -180,14 +183,15 @@ function Rig({
 
     // the view turns a little toward the mouse once it has settled; it fades out as the camera moves in
     const p = sway.current
-    p.x += ((reduced ? 0 : state.pointer.x) - p.x) * (1 - Math.exp(-dt * 3))
-    p.y += ((reduced ? 0 : state.pointer.y) - p.y) * (1 - Math.exp(-dt * 3))
+    p.x += ((reduced ? 0 : state.pointer.x) - p.x) * (1 - Math.exp(-dt * 1.2)) // slow: the view trails the mouse by about a second
+    p.y += ((reduced ? 0 : state.pointer.y) - p.y) * (1 - Math.exp(-dt * 1.2))
+    edge.current += ((reduced ? 0 : state.pointer.x) - edge.current) * (1 - Math.exp(-dt * 3))
     const k = settled * (1 - camP)
     // With the mouse right at the right edge (the window's side) you lean back and swivel in the chair toward the window, the lens
     // widening until the whole window is in frame; take the mouse back toward the middle and you swivel back to the desk.
     // it takes the far right edge to turn to the window, and then it stays on the window until the mouse is taken over to the desk
     // (the left of the screen); anywhere in between it stays as it is, so it never flickers between the two
-    const toWindow = p.x > 0.75 ? 1 : p.x < -0.15 ? 0 : windowLook.current > 0.5 ? 1 : 0
+    const toWindow = edge.current > 0.75 ? 1 : edge.current < -0.15 ? 0 : windowLook.current > 0.5 ? 1 : 0
     stepWindowLook(windowLook, toWindow, dt)
     const w = windowLook.current * k
     pos.addScaledVector(WINDOW_LEAN, w)
@@ -211,10 +215,10 @@ function Rig({
     pos.lerp(end, camP)
     look.lerp(poses.center, camP)
 
-    pos.x += (p.x * 1.2 * (1 - w) + 0.6 * sprayView.current) * k // and the view drifts right to keep the sprayer in sight while it works
-    pos.y += p.y * 0.3 * k
-    look.x += (p.x * 2.6 * (1 - w) + 2.4 * sprayView.current) * k
-    look.y += p.y * 0.8 * k
+    pos.x += (p.x * 0.7 * (1 - w) + 0.6 * sprayView.current) * k // and the view drifts right to keep the sprayer in sight while it works
+    pos.y += p.y * 0.18 * k
+    look.x += (p.x * 1.5 * (1 - w) + 2.4 * sprayView.current) * k
+    look.y += p.y * 0.45 * k
     setLens(cam, FOV + (FOV_WINDOW - FOV) * w)
     cam.position.copy(pos)
     cam.lookAt(look)
@@ -228,7 +232,7 @@ const putDown = (pick: RefObject<boolean>) => {
   pick.current = false
 }
 
-function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick, pearl }: StageProps & { pick: RefObject<boolean>; pearl: RefObject<boolean> }) {
+function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick, pearl, tumbler }: StageProps & { pick: RefObject<boolean>; pearl: RefObject<boolean>; tumbler: RefObject<boolean> }) {
   const curtains = useRef<CurtainState>({ value: 1, target: 1 }) // the curtains start open
   const led = useRef<LedState>(newLed()) // the question-block light follows the time of day
   const sprayView = useRef(0) // how far the view follows the sprayer to the right, 0 to 1
@@ -269,8 +273,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
     if (!opening) return
     putDown(pick)
     putDown(pearl)
+    putDown(tumbler)
     document.body.style.cursor = ''
-  }, [opening, pick, pearl])
+  }, [opening, pick, pearl, tumbler])
 
   return (
     <>
@@ -288,6 +293,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
       {/* the pirate-ship wave toy, right of the laptop */}
       <PirateShipDisplay env={envTarget.texture} held={pearl} rest={[2.0, 0, -2.3]} restScale={0.18} restYaw={0.08} />
       <ContactBlobs blobs={[{ x: 2.0, y: 0.012, z: -2.3, w: 1.4, d: 0.85, opacity: 0.55 }]} />
+      {/* the Dark Knight Tumbler, in front of the ship */}
+      <Batmobile env={envTarget.texture} held={tumbler} rival={pearl} />
+      <ContactBlobs blobs={[{ x: TUMBLER_REST[0], y: 0.012, z: TUMBLER_REST[2], w: 2.15, d: 1.3, opacity: 0.6 }]} />
       <group position={[LAPTOP_X, 0, SETUP_Z]}>
         <Laptop handles={handles} env={envTarget.texture} startable={arrived && !opening} hover={hover} onStart={onStart} />
       </group>
@@ -300,6 +308,7 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
 
 export default function Scene({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart }: StageProps) {
   const pearl = useRef(false) // whether the Black Pearl is brought to the middle of the view
+  const tumbler = useRef(false) // whether the Tumbler is brought to the middle of the view
   const pick = useRef(false) // whether the clock is picked up; shared by the clock and the canvas
   return (
     <>
@@ -307,7 +316,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
       className="scene"
       shadows="percentage"
       camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
-      onPointerMissed={() => { putDown(pick); putDown(pearl) }} // a click on empty space puts the clock and the ship down
+      onPointerMissed={() => { putDown(pick); putDown(pearl); putDown(tumbler) }} // a click on empty space puts the clock, the ship and the Tumbler down
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
@@ -317,7 +326,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
     >
       <color attach="background" args={['#0a0c0b']} />
       <fog attach="fog" args={['#0a0c0b', 60, 140]} />
-      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} onStart={onStart} pick={pick} pearl={pearl} />
+      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} onStart={onStart} pick={pick} pearl={pearl} tumbler={tumbler} />
     </Canvas>
     <div className="scene-vignette" aria-hidden="true" />
     </>

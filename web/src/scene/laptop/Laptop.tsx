@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { markDone } from '../../boot/loading'
+import { setCoverVisible, setScreenHole, screenQuad } from '../screenQuad'
 import { MM } from '../shared/units'
 import { slab } from '../shared/slab'
 import { BASE, BEZEL_DROP, FOOT, GAP, HINGE_Y, HINGE_Z, LID, SCREEN_Y, SCREEN_Z, SCREEN } from './dims'
@@ -129,6 +131,13 @@ export default function Laptop({
     markDone('textures')
     markDone('laptop')
   }, [geo, mat])
+
+  // the portfolio sits behind the picture while the camera is at the desk; the display is then a clear window onto it
+  useFrame(() => {
+    if (handles.screen.current) setScreenHole(handles.screen.current, screenQuad.hole)
+    // the glass cover only catches the studio's softbox reflections; over a live page they show as bright static streaks, so it goes
+    if (handles.glass.current) setCoverVisible(handles.glass.current, !screenQuad.hole)
+  })
 
   // ---- instanced details: keycaps and speaker dots ----
   useLayoutEffect(() => {

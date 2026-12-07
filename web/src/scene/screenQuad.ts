@@ -4,7 +4,27 @@
 import * as THREE from 'three'
 import { SCREEN } from './laptop/dims'
 
-export const screenQuad = { corners: new Float32Array(8), valid: false }
+export const screenQuad = {
+  corners: new Float32Array(8),
+  valid: false,
+  /** True while the page sits BEHIND the canvas (the display is on, but the camera is at the desk): the screen is then a window
+   * cut through the picture, so anything held up in front of the laptop covers the page instead of letting it show through. */
+  hole: false,
+}
+
+/** Show or hide the glass cover over the display (a plain function: it mutates the material). */
+export const setCoverVisible = (m: THREE.Material, on: boolean) => {
+  m.visible = on
+}
+
+/** Turn the 3D display into a window through the picture (clear pixels, still writing depth) or back into a normal screen. */
+export function setScreenHole(m: THREE.MeshBasicMaterial, on: boolean) {
+  if (m.userData.hole === on) return
+  m.userData.hole = on
+  m.transparent = on
+  m.blending = on ? THREE.CustomBlending : THREE.NormalBlending
+  m.blendSrc = m.blendDst = m.blendSrcAlpha = m.blendDstAlpha = THREE.ZeroFactor // result: colour 0, alpha 0 = see-through
+}
 
 const P = new THREE.Vector3()
 const UP = new THREE.Vector3()

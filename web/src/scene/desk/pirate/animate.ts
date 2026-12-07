@@ -55,6 +55,13 @@ export function stepShip(s: Sim, t: number, dt: number) {
 
   const dts = Math.min(dt, 1 / 30)
   ;[s.y, s.vy] = spring(s.y, s.vy, centre, 14, 5, dts)
+  // the spring lags a sudden swell (a click makes it jump), which let the gel wash over the deck: the hull may never sit lower than
+  // the highest crest under it less the deck's freeboard (0.126 up from the waterline, 0.02 of it taken by the group's offset)
+  const floor = Math.max(hF, hR, hP, hM, hC) - 0.02
+  if (s.y < floor) {
+    s.y = floor
+    if (s.vy < 0) s.vy = 0
+  }
   const pitchT = clamp(Math.atan2(hF - hR, along * 2), -0.35, 0.35)
   const rollT = clamp(-Math.atan2(hP - hM, across * 2), -0.3, 0.3)
   ;[s.pitch, s.vp] = spring(s.pitch, s.vp, pitchT, 9, 3.5, dts)

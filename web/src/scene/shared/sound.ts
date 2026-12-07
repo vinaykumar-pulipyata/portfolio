@@ -1,7 +1,7 @@
 // Small sounds made in code, so nothing is downloaded. Audio only starts after a click (browsers require it).
 let ctx: AudioContext | null = null
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   try {
     ctx ??= new AudioContext()
     if (ctx.state === 'suspended') void ctx.resume()
