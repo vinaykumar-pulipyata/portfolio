@@ -6,6 +6,7 @@ import Dock from './Dock'
 import Window from './Window'
 import ShutdownOverlay from './ShutdownOverlay'
 import JarvisBackground from './JarvisBackground'
+import { playMouseClick } from '../scene/shared/sound'
 import { DesktopContext } from './DesktopContext'
 import { useViewport } from './ViewportContext'
 import './desktop.css'
@@ -65,7 +66,7 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
 
   return (
     <DesktopContext.Provider value={{ open, close }}>
-      <div className="desktop">
+      <div className="desktop" onPointerDown={() => playMouseClick(true)} onPointerUp={() => playMouseClick(false)}>
         <JarvisBackground calm={!empty} w={viewport.w} h={viewport.h} />
         <MenuBar />
         <main className="desktop__area">

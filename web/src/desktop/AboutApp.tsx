@@ -13,7 +13,6 @@ const SECTIONS = [
   { id: 'education', label: 'Education', show: () => true },
   { id: 'skills', label: 'Skills', show: () => true },
   { id: 'projects', label: 'Projects', show: () => true },
-  { id: 'resume', label: 'Resume', show: () => true },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
@@ -256,16 +255,82 @@ export default function AboutApp() {
               <p key={i} className="about__lead">{p}</p>
             ))}
 
+            <section id="about-resume" className="about__resume">
+              <div className="about__resume-icon" aria-hidden="true">📄</div>
+              <div>
+                <h3>Looking for my resume?</h3>
+                {about.resumeUrl ? (
+                  <a href={about.resumeUrl} download>Click here to download it</a>
+                ) : (
+                  <button className="about__link" onClick={() => open('resume')}>
+                    Click here to view it
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <h2 className="about__aboutme">About me</h2>
+
+            <section className="about__origin" aria-labelledby="about-origin-title">
+              <div className="about__origin-text">
+                <h2 id="about-origin-title" className="about__eyebrow">{about.origin.eyebrow}</h2>
+                {about.origin.story.map((p, i) => (
+                  <p key={i} className="about__lead">{p}</p>
+                ))}
+              </div>
+              <figure className="about__figure">
+                <img src={about.origin.image} alt={about.origin.imageAlt} width={1376} height={768} loading="lazy" decoding="async" draggable={false} />
+              </figure>
+            </section>
+
+            {about.chapters.map((c) => (
+              <section key={c.eyebrow} className="about__chapter">
+                <h2 className="about__eyebrow">{c.eyebrow}</h2>
+                {c.paragraphs.map((p, i) => (
+                  <p key={i} className="about__lead">{p}</p>
+                ))}
+              </section>
+            ))}
+
+            <section className="about__chapter">
+              <h2 className="about__eyebrow">{about.beyond.eyebrow}</h2>
+              <p className="about__lead">{about.beyond.intro}</p>
+              {about.beyond.topics.map((t) => (
+                <article key={t.title} className={`about__topic about__topic--${t.side}`}>
+                  <div className="about__topic-text">
+                    <h3 className="about__topic-title">
+                      {t.title}
+                      <span className="about__topic-sub">{t.subtitle}</span>
+                    </h3>
+                    {t.paragraphs.map((p, i) => (
+                      <p key={i} className="about__lead">{p}</p>
+                    ))}
+                  </div>
+                  <div className="about__gallery" style={{ gridTemplateColumns: `repeat(${t.images.length}, minmax(0, 1fr))` }}>
+                    {t.images.map((im) => (
+                      <img key={im.src} src={im.src} alt={im.alt} width={im.w} height={im.h} style={{ objectPosition: im.pos }} loading="lazy" decoding="async" draggable={false} />
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            <section className="about__chapter">
+              <h2 className="about__eyebrow">{about.next.eyebrow}</h2>
+              {about.next.paragraphs.map((p, i) => (
+                <p key={i} className="about__lead">{p}</p>
+              ))}
+              <p className="about__closing">{about.next.closing}</p>
+            </section>
+
             <p className="about__lead">
-              Thanks for stopping by my portfolio. If you have questions or just want to talk, use the{' '}
-              <button className="about__link" onClick={() => open('contact')}>contact form</button>
-              {profile.email && (
-                <>
-                  {' '}or email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>
-                </>
-              )}
-              .
+              Thanks for taking the time to explore my portfolio. Whether you have a project in mind, a question, or simply want to connect, I'd be happy to hear from you.
             </p>
+            <div className="about__reach">
+              <button className="about__btn about__btn--primary" onClick={() => open('contact')}>
+                Contact
+              </button>
+            </div>
           </section>
         )}
 
@@ -327,22 +392,6 @@ export default function AboutApp() {
           <section id="about-projects" className="about__section">
             <h3>Projects</h3>
             <ProjectsList />
-          </section>
-        )}
-
-        {view === 'resume' && (
-          <section id="about-resume" className="about__resume">
-            <div className="about__resume-icon" aria-hidden="true">📄</div>
-            <div>
-              <h3>Looking for my resume?</h3>
-              {about.resumeUrl ? (
-                <a href={about.resumeUrl} download>Click here to download it</a>
-              ) : (
-                <button className="about__link" onClick={() => open('resume')}>
-                  Click here to view it
-                </button>
-              )}
-            </div>
           </section>
         )}
       </article>

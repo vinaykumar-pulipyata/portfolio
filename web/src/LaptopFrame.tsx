@@ -18,10 +18,17 @@ export default function LaptopFrame({ embedded, visible, interactive, children }
   useEffect(() => {
     if (!embedded) return
     let raf = 0
+    let last = ''
     const follow = () => {
       raf = requestAnimationFrame(follow)
       const el = box.current
-      if (el && screenQuad.valid) el.style.transform = quadToMatrix3d(screenQuad.corners, DESIGN.w, DESIGN.h)
+      if (!el || !screenQuad.valid) return
+      // only touch the page when the screen has actually moved: rewriting an unchanged transform makes the browser redo its layout and paint
+      const m = quadToMatrix3d(screenQuad.corners, DESIGN.w, DESIGN.h)
+      if (m !== last) {
+        last = m
+        el.style.transform = m
+      }
     }
     follow()
     return () => cancelAnimationFrame(raf)

@@ -775,3 +775,60 @@ export function playDenied() {
     o.stop(t + at + 0.17)
   }
 }
+
+/**
+ * A mouse button, mechanical: the "click" of a microswitch. Going down is a sharp tick, the snap of the leaf spring, over a short
+ * metallic ring and a small plastic thump from the shell; coming up is a lighter, higher second snap of the spring returning.
+ */
+export function playMouseClick(down: boolean) {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const level = (down ? 1 : 0.55) * 0.45 // every part of the click is scaled by this (it started at 1, then 0.5, now 0.45)
+  const snap = (at: number, freq: number, vol: number) => {
+    // the spring's snap: a few milliseconds of high-passed noise
+    const len = Math.floor(a.sampleRate * 0.012)
+    const buf = a.createBuffer(1, len, a.sampleRate)
+    const d = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2)
+    const src = a.createBufferSource()
+    src.buffer = buf
+    const hp = a.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = freq
+    const g = a.createGain()
+    g.gain.setValueAtTime(vol * level, t + at)
+    g.gain.exponentialRampToValueAtTime(0.001, t + at + 0.012)
+    src.connect(hp).connect(g).connect(a.destination)
+    src.start(t + at)
+  }
+  snap(0, down ? 3000 : 4200, 0.2)
+  // the ring of the metal contact: two quick, high, short sines
+  for (const [f, v] of down ? [[3900, 0.05], [5600, 0.03]] : [[4800, 0.03], [6700, 0.02]]) {
+    const o = a.createOscillator()
+    o.type = 'sine'
+    o.frequency.value = f
+    const g = a.createGain()
+    g.gain.setValueAtTime(v * level, t)
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.022)
+    o.connect(g).connect(a.destination)
+    o.start(t)
+    o.stop(t + 0.025)
+  }
+  // the shell: a little plastic knock under the snap (heard on the press more than on the release)
+  const knock = a.createOscillator()
+  knock.type = 'square'
+  knock.frequency.setValueAtTime(down ? 260 : 340, t)
+  knock.frequency.exponentialRampToValueAtTime(down ? 120 : 200, t + 0.03)
+  const lp = a.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 900
+  const kg = a.createGain()
+  kg.gain.setValueAtTime((down ? 0.07 : 0.025) * level, t + 0.002)
+  kg.gain.exponentialRampToValueAtTime(0.001, t + 0.04)
+  knock.connect(lp).connect(kg).connect(a.destination)
+  knock.start(t + 0.002)
+  knock.stop(t + 0.045)
+  // a faint second snap just after the first, as the switch's leaf settles
+  if (down) snap(0.014, 2400, 0.06)
+}

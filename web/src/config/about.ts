@@ -36,13 +36,75 @@ export interface ProjectItem {
 }
 
 export const about = {
+  /** "Where it all started": a heading, a picture, and the story. */
+  origin: {
+    eyebrow: 'WHERE IT ALL STARTED',
+    /** The picture (in web/public) and what it shows, for screen readers. */
+    image: '/childhood.jpg',
+    imageAlt: 'A kid playing Road Rash on an old computer, in a dim, warm room full of posters and books',
+    story: [
+      'As a kid, I was fascinated by computers: the screen, the games, and how everything worked behind it.',
+      'One of my favourite memories is playing Road Rash for hours, racing through the tracks and dodging opponents, with no idea how big a part of my life computers would become.',
+      "That curiosity grew into a genuine interest in technology, and I was eager to see where it would lead.",
+    ] as string[],
+  },
   /** Profile picture shown in the About sidebar. */
   photo: '/profile.gif',
   /** Opening paragraph(s) under "I'm <name>". */
   intro: [
-    "I'm a Senior Backend Engineer, currently working at Tech Mahindra Ltd. In June 2016 I graduated from Vignan's University with my B.Tech in Computer Science and Engineering.",
-    'I have 9+ years across the full Java/Spring microservices lifecycle: design, build, security hardening and production operations. I own services end to end, lead a small team of 4–5 engineers informally, carry on-call ownership, and drive cross-repo initiatives across 20+ repositories. I’m strongest in event-driven, distributed systems (Kafka, Cassandra, ZooKeeper), with depth in observability, security hygiene and internal developer tooling.',
+    "I'm a Senior Backend Engineer at Tech Mahindra Ltd., building and working on systems that power experiences behind the scenes. I graduated from Vignan's University with a B.Tech in Computer Science and Engineering in June 2016.",
   ] as string[],
+  /** The rest of the story, each a heading and paragraphs, shown after "Where it all started". */
+  chapters: [
+    {
+      eyebrow: 'Turning curiosity into a career',
+      paragraphs: [
+        "That curiosity led me to a B.Tech in Computer Science and Engineering at Vignan's University, where I graduated in June 2016. It gave me the fundamentals of computing and software development, and turned an early fascination into a real understanding of technology.",
+      ],
+    },
+    {
+      eyebrow: 'The journey so far',
+      paragraphs: [
+        "Today, I'm a Senior Backend Engineer at Tech Mahindra Ltd. I've grown from learning the basics of programming to solving real-world backend challenges. I enjoy understanding how systems work, building reliable solutions and improving the way software is built. For me, engineering is as much about curiosity and problem-solving as it is about writing code.",
+      ],
+    },
+  ] as { eyebrow: string; paragraphs: string[] }[],
+  /** Life outside the code: an introduction, then travelling and photography, each a heading, a paragraph and its photos (in web/public/life), the photos on the left or the right of the words, or below them. */
+  beyond: {
+    eyebrow: 'Beyond the world of code',
+    intro: 'Technology is a big part of my life, but not all of it.',
+    topics: [
+      {
+        title: 'Travelling',
+        subtitle: 'Exploring beyond the familiar',
+        paragraphs: [
+          "I enjoy travelling and discovering new places. Whether it's exploring a new destination, experiencing different cultures, or simply taking a break from the usual routine, every journey brings a fresh perspective.",
+          'Some of my favourite journeys are on foot, and Kedarkantha is exactly the kind of place that makes me fall in love with travelling all over again. Winding trails through dense pine forests, snow-covered paths, open meadows, and ridge walks with endless Himalayan views. There’s something special about waking up to frozen mornings, watching the first light touch the mountain peaks, and walking through quiet landscapes with nothing but the crunch of snow and the wind for company.',
+          'I believe some of the best experiences come from stepping outside your comfort zone and seeing the world differently.',
+        ],
+        side: 'left',
+        images: [{ src: '/life/travel-1.jpg', alt: 'A hiker with a backpack on a ridge, looking out over pine forest and misty mountains', w: 856, h: 1100, pos: '50% 70%' }],
+      },
+      {
+        title: 'Photography',
+        subtitle: 'Seeing the world through a lens',
+        paragraphs: ["Photography lets me explore my creative side: landscapes, small details and moments that tell a story. It's a way of slowing down and preserving memories of the places I visit."],
+        side: 'below',
+        images: [
+          { src: '/life/photo-sunset.jpg', alt: 'The sun setting over a river that winds through a green valley, with a town in the distance', w: 618, h: 1100, pos: '50% 62%' },
+          { src: '/life/photo-beach.jpg', alt: 'A single footprint in wet sand beside a breaking wave', w: 618, h: 1100, pos: '45% 70%' },
+        ],
+      },
+    ] as { title: string; subtitle: string; paragraphs: string[]; side: 'left' | 'right' | 'below'; images: { src: string; alt: string; w: number; h: number; /** Where the crop is centred (CSS object-position). */ pos: string }[] }[],
+  },
+  /** The last chapter, and a closing line. */
+  next: {
+    eyebrow: "What's next?",
+    paragraphs: [
+      "I'm always learning, exploring and evolving, whether it's a new engineering challenge, an unfamiliar destination or a moment captured through my camera. From a curious kid fascinated by computers to an engineer building technology today, it's been an interesting journey.",
+    ] as string[],
+    closing: "And there's still a lot more to explore.",
+  },
   /** URL of a downloadable resume (e.g. '/resume.pdf' placed in web/public). Empty = open the Resume window instead. */
   resumeUrl: '', // [TBD]
   /** Work history, most recent first. */
