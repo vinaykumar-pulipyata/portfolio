@@ -67,6 +67,7 @@ export default function Batmobile({ env, held, rival }: { env: THREE.Texture; he
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (sim.drag > 5) return // that was a drag, not a click
+    if (!held.current) release(rival) // the ship goes back if it was in your hands
     toggle(held)
   }
   const cursor = (c: string) => () => {

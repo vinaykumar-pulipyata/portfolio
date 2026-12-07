@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { canvas } from '../shared/canvas'
 import { slab } from '../shared/slab'
+import { newPhoneSim, paintSensor, SCREEN_H, SCREEN_W, screenKey, stepPhone, type PhoneSim } from './phoneScan'
 
 // An Android phone standing on a desk stand, leaning back and facing you: 150 x 72 x 8 mm (1 unit = 100 mm), a satin aluminium frame,
 // black glass, a hole-punch camera, an earpiece slit, power and volume keys, and a screen showing the wallpaper. Local frame: the top of the phone points to -z (toward the wall).
@@ -15,11 +17,9 @@ const LEAN = (72 * Math.PI) / 180 // how far the phone is tipped up from lying f
 const PIVOT_Z = 0.3 // where its bottom edge rests, on the stand
 const LIP_Y = 0.1 // the height of that edge above the desk
 
-const SCREEN_W = 264
-const SCREEN_H = 568
 
 /** Paint the screen: the wallpaper filling it (cropped, not stretched), a status bar and the gesture bar. No clock. */
-function paintScreen(ctx: CanvasRenderingContext2D, wallpaper: HTMLImageElement | null) {
+function paintScreen(ctx: CanvasRenderingContext2D, wallpaper: HTMLImageElement | null, sim: PhoneSim) {
   const W = SCREEN_W
   const H = SCREEN_H
   if (wallpaper) {
@@ -59,15 +59,38 @@ function paintScreen(ctx: CanvasRenderingContext2D, wallpaper: HTMLImageElement 
   ctx.beginPath()
   ctx.roundRect(W / 2 - 46, H - 24, 92, 5, 3)
   ctx.fill()
+  paintSensor(ctx, sim) // the fingerprint sensor, and the scan and the refusal while the phone is held
 }
 
 /** Repaint the screen (a plain function, so the component never mutates its textures). */
-function repaintScreen(ctx: CanvasRenderingContext2D, tex: THREE.CanvasTexture, wallpaper: HTMLImageElement | null) {
-  paintScreen(ctx, wallpaper)
+function repaintScreen(ctx: CanvasRenderingContext2D, tex: THREE.CanvasTexture, wallpaper: HTMLImageElement | null, sim: PhoneSim) {
+  paintScreen(ctx, wallpaper, sim)
   tex.needsUpdate = true
 }
 
-export default function Phone({ env, position, yaw }: { env: THREE.Texture; position: [number, number, number]; yaw: number }) {
+const release = (r: RefObject<boolean>) => {
+  r.current = false
+}
+const pickUp = (r: RefObject<boolean>, others: RefObject<boolean>[]) => {
+  others.forEach(release)
+  r.current = true
+}
+
+/** Repaint when what the screen shows has changed (a plain function: it runs every frame and updates the texture). */
+function refresh(stuff: { ctx: CanvasRenderingContext2D; screenTex: THREE.CanvasTexture }, wall: HTMLImageElement | null, sim: PhoneSim) {
+  const key = screenKey(sim)
+  if (key === sim.drawn) return
+  sim.drawn = key
+  repaintScreen(stuff.ctx, stuff.screenTex, wall, sim)
+}
+
+const REST_Z = -PL / 2
+
+export default function Phone({ env, position, yaw, held, others }: { env: THREE.Texture; position: [number, number, number]; yaw: number; held: RefObject<boolean>; others: RefObject<boolean>[] }) {
+  const lean = useRef<THREE.Group>(null)
+  const body = useRef<THREE.Group>(null)
+  const wall = useRef<HTMLImageElement | null>(null)
+  const sim = useMemo(() => newPhoneSim(new THREE.Vector3(0, 0, REST_Z)), [])
   const stuff = useMemo(() => {
     const c = canvas(SCREEN_W, SCREEN_H)
     const ctx = c.getContext('2d')!
@@ -117,14 +140,17 @@ export default function Phone({ env, position, yaw }: { env: THREE.Texture; posi
 
   // the wallpaper: paint a plain screen now, then the picture as soon as it has loaded (a small JPEG, 87 kB)
   useEffect(() => {
-    repaintScreen(stuff.ctx, stuff.screenTex, null)
+    repaintScreen(stuff.ctx, stuff.screenTex, null, sim)
     const img = new Image()
-    img.onload = () => repaintScreen(stuff.ctx, stuff.screenTex, img)
+    img.onload = () => {
+      wall.current = img
+      repaintScreen(stuff.ctx, stuff.screenTex, img, sim)
+    }
     img.src = '/phone-wallpaper.jpg'
     return () => {
       img.onload = null
     }
-  }, [stuff])
+  }, [stuff, sim])
   useEffect(() => () => {
     stuff.screenTex.dispose()
     Object.values(stuff).forEach((x) => {
@@ -132,16 +158,41 @@ export default function Phone({ env, position, yaw }: { env: THREE.Texture; posi
     })
   }, [stuff])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') release(held)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [held])
+
+  useFrame((state, delta) => {
+    if (!lean.current || !body.current) return
+    if (held.current && others.some((o) => o.current)) release(held) // something else was picked up: put the phone back
+    stepPhone(sim, body.current, lean.current, held.current, state.camera, state.clock.elapsedTime, Math.min(delta, 0.05))
+    refresh(stuff, wall.current, sim)
+  })
+
+  // a click lifts the phone off its stand and has it scan; a click while it is held puts it back
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    if (held.current) release(held)
+    else pickUp(held, others)
+  }
+  const cursor = (c: string) => () => {
+    document.body.style.cursor = c
+  }
+
   return (
     <group name="AndroidPhone" position={position} rotation={[0, yaw, 0]}>
       {/* the stand: a flat base with rubber feet, a lip the phone rests on, and a back plate that holds it at an angle */}
       <mesh name="PhoneStandBase" geometry={stuff.base} material={stuff.standMat} position={[0, 0, 0.05]} castShadow receiveShadow />
       {[-0.3, 0.3].flatMap((x) => [-0.4, 0.5].map((z) => <mesh key={`${x}${z}`} geometry={stuff.foot} material={stuff.rubber} position={[x, 0.003, z]} />))}
       <mesh name="PhoneStandLip" geometry={stuff.lip} material={stuff.standMat} position={[0, 0.07, PIVOT_Z + 0.08]} castShadow />
-      <group position={[0, LIP_Y, PIVOT_Z]} rotation={[LEAN, 0, 0]}>
+      <group ref={lean} position={[0, LIP_Y, PIVOT_Z]} rotation={[LEAN, 0, 0]}>
         <mesh name="PhoneStandBack" geometry={stuff.back} material={stuff.standMat} position={[0, -0.05, -PL / 2 - 0.05]} castShadow />
         {/* the phone, bottom edge on the pivot */}
-        <group position={[0, 0, -PL / 2]}>
+        <group ref={body} position={[0, 0, REST_Z]} onClick={onClick} onPointerOver={cursor('pointer')} onPointerOut={cursor('')}>
         <mesh name="PhoneFrame" geometry={stuff.frame} material={stuff.frameMat} castShadow receiveShadow />
         <mesh name="PhoneGlass" geometry={stuff.glass} material={stuff.glassMat} position={[0, PT - 0.004, 0]} receiveShadow />
         <mesh name="PhoneScreen" geometry={stuff.screen} material={stuff.screenMat} position={[0, PT + 0.0085, 0]} rotation={[-Math.PI / 2, 0, 0]} />

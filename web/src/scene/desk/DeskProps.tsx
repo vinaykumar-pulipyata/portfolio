@@ -9,7 +9,7 @@ import Plant from './Plant'
 import SnakePlant from './SnakePlant'
 
 /** Everything that decorates the desk, apart from the laptop and the clock. Positions are chosen to clear both. */
-export default function DeskProps({ env, wet }: { env: THREE.Texture; wet: RefObject<number> }) {
+export default function DeskProps({ env, wet, phone, others }: { env: THREE.Texture; wet: RefObject<number>; phone: RefObject<boolean>; others: RefObject<boolean>[] }) {
   useEffect(() => markDone('desk'), []) // every prop has built its geometry and materials
   return (
     <group name="DeskProps" position={[0, 0, SETUP_Z]}>
@@ -23,7 +23,7 @@ export default function DeskProps({ env, wet }: { env: THREE.Texture; wet: RefOb
         ]}
       />
       {/* in front of the clock: an Android phone (the earbuds case beside it is in the scene itself, as it can be picked up) */}
-      <Phone env={env} position={[-4.4, 0, 0.75]} yaw={0} />
+      <Phone env={env} position={[-4.4, 0, 0.75]} yaw={0} held={phone} others={others} />
       <SnakePlant env={env} position={SNAKE_AT} wet={wet} />
       <Plant env={env} position={SUCC_AT} scale={SUCC_SCALE} wet={wet} />
     </group>

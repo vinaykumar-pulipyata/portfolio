@@ -8,8 +8,10 @@ export const FOV = 44 // the camera's vertical field of view, degrees
 export const DESIGN = { w: 1440, h: Math.round((1440 * SCREEN.h) / SCREEN.w) }
 /** Narrower windows (phones) get the portfolio full screen, as before: it would be too small to read inside the laptop. */
 export const EMBED_MIN_WIDTH = 900
-/** The share of the window the laptop's screen fills when you lean in. */
-export const SCREEN_FILL = 0.78
+/** The share of the window's width the laptop's screen fills when you lean in: 3% of empty space either side. */
+export const SCREEN_FILL_W = 0.94
+/** The most of the window's height it may fill, whatever the window's shape (so a wide window is not cropped top and bottom). */
+export const SCREEN_FILL_H_MAX = 0.96
 
 export const canEmbed = (width: number) => width >= EMBED_MIN_WIDTH
 
@@ -19,7 +21,9 @@ const tanHalf = () => Math.tan((FOV * Math.PI) / 360)
 export function engagedDistance(aspect: number, embedded: boolean) {
   const t = tanHalf()
   const fit = Math.min(SCREEN.h / (2 * t), SCREEN.w / (2 * t * aspect))
-  return embedded ? fit / SCREEN_FILL : fit
+  if (!embedded) return fit
+  // stand far enough back for the screen to take 94% of the width, and for it to take no more than 96% of the height
+  return Math.max(SCREEN.w / (2 * t * aspect) / SCREEN_FILL_W, SCREEN.h / (2 * t) / SCREEN_FILL_H_MAX)
 }
 
 /** Where the laptop's screen is in the window, in pixels, once the camera has leaned in. */

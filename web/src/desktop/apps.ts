@@ -16,12 +16,14 @@ export interface AppDef {
   fit?: boolean
   /** Opens centred at this fraction of the screen (e.g. 0.9), above the dock. Overrides size. */
   fill?: number
+  /** Overrides the width fraction of `fill` (1 = the full width of the screen). */
+  fillW?: number
   dark?: boolean
 }
 
 // Dock order. Sections per SPEC.md 3.1.
 export const apps: AppDef[] = [
-  { id: 'about', icon: '/icons/about.svg', name: 'About', title: 'About', glyph: '🙂', tile: 'linear-gradient(#5ec8ff,#1f6fe0)', size: { w: 900, h: 600 }, fill: 0.9 },
+  { id: 'about', icon: '/icons/about.svg', name: 'About', title: 'About', glyph: '🙂', tile: 'linear-gradient(#5ec8ff,#1f6fe0)', size: { w: 900, h: 600 }, fill: 0.9, fillW: 1 },
   { id: 'resume', icon: '/icons/resume.svg', name: 'Resume', title: 'Resume.pdf', glyph: '📄', tile: 'linear-gradient(#ffb36b,#ef6a2a)', size: { w: 700, h: 500 } },
   { id: 'terminal', icon: '/icons/terminal.svg', name: 'Terminal', title: 'Terminal', glyph: '⌨️', tile: 'linear-gradient(#444,#111)', size: { w: 900, h: 560 }, fill: 0.7, dark: true },
   { id: 'contact', icon: '/icons/contact.svg', name: 'Contact', title: 'Contact', glyph: '✉️', tile: 'linear-gradient(#6fb6ff,#2d6cf0)', size: { w: 680, h: 700 }, fit: true },
