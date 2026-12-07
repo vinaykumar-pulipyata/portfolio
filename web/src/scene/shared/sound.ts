@@ -753,3 +753,25 @@ export function startOcean(): () => void {
     }, 1000)
   }
 }
+
+/** Access refused: two short low buzzes. */
+export function playDenied() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  for (const at of [0, 0.2]) {
+    const o = a.createOscillator()
+    o.type = 'square'
+    o.frequency.setValueAtTime(165, t + at)
+    o.frequency.exponentialRampToValueAtTime(120, t + at + 0.14)
+    const lp = a.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 700
+    const g = a.createGain()
+    g.gain.setValueAtTime(0.05, t + at)
+    g.gain.exponentialRampToValueAtTime(0.001, t + at + 0.15)
+    o.connect(lp).connect(g).connect(a.destination)
+    o.start(t + at)
+    o.stop(t + at + 0.17)
+  }
+}

@@ -40,13 +40,13 @@ function reducer(s: State, a: Action): State {
         // already open: restore + raise
         return { ...s, zTop: z, wins: { ...s.wins, [a.id]: { ...w, minimized: false, z } } }
       }
-      const { size, fill } = appById(a.id)
+      const { size, fill, fillW } = appById(a.id)
       const DOCK_H = 100
       let x: number, y: number, ww: number | undefined, hh: number | undefined
       if (fill) {
         // centred in the area between the menu bar and the dock
         const areaH = a.vh - MENU_H - DOCK_H
-        ww = Math.round(a.vw * fill)
+        ww = Math.round(a.vw * (fillW ?? fill))
         hh = Math.round(Math.min(a.vh * fill, areaH - 8))
         x = Math.round((a.vw - ww) / 2)
         y = Math.round(MENU_H + (areaH - hh) / 2)

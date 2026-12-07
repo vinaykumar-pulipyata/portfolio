@@ -1,7 +1,8 @@
 import { useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CurtainState } from '../room/curtainState'
+import type { LedState } from '../room/ledState'
 import { lightingAt, skyAt } from '../room/sky'
 
 interface Rig {
@@ -10,20 +11,33 @@ interface Rig {
   sun: THREE.DirectionalLight
 }
 
-/** Closed curtains let only a little of the sunlight through. */
-const throughCurtains = (open: number) => 0.3 + 0.7 * open
+/** Closed curtains keep out the daylight: only a faint glow gets round them. */
+const throughCurtains = (open: number) => 0.04 + 0.96 * open
+/** And the room goes dark with them: the lights that stand in for daylight bouncing about the room fade to a little. */
+const roomLight = (open: number) => 0.1 + 0.9 * open
+/** The reflections in the shiny things come from a studio picture, which would still light everything: dim the picture too. */
+const EXPOSURE = 1.05
+const exposure = (open: number) => EXPOSURE * (0.4 + 0.6 * open)
+/** Set the renderer's exposure (a plain function: it runs every frame and changes the renderer). */
+const setExposure = (gl: THREE.WebGLRenderer, v: number) => {
+  gl.toneMappingExposure = v
+}
+/** The wall lamp (the question block) lights the whole room when it is on: one broad light up under the ceiling. */
+const LAMP_ROOM = 380
+const FILL_A = 10
+const FILL_B = 9
 
 const SUN_DISTANCE = 45
 
 /** Tint the lights to the time of day (a plain function, so the component never mutates what it holds). */
 function tint({ hemi, key, sun }: Rig) {
   const l = lightingAt(skyAt(new Date()))
-  hemi.intensity = l.hemiI
-  key.intensity = l.keyI
   key.color.setRGB(l.key[0] / 255, l.key[1] / 255, l.key[2] / 255, THREE.SRGBColorSpace)
   sun.position.set(l.sunDir[0] * SUN_DISTANCE, l.sunDir[1] * SUN_DISTANCE, l.sunDir[2] * SUN_DISTANCE)
   sun.color.setRGB(l.sun[0] / 255, l.sun[1] / 255, l.sun[2] / 255, THREE.SRGBColorSpace)
   sun.userData.base = l.sunI
+  hemi.userData.base = l.hemiI
+  key.userData.base = l.keyI
 }
 
 /**
@@ -31,14 +45,27 @@ function tint({ hemi, key, sun }: Rig) {
  * the floor and the chair's shadow; a soft key and a low fill around the desk; the room's lamps; and
  * the screen's own glow on the keys. Colour and strength follow the time of day.
  */
-export default function Lights({ glow, curtains }: { glow: RefObject<THREE.PointLight | null>; curtains: RefObject<CurtainState> }) {
+export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.PointLight | null>; curtains: RefObject<CurtainState>; led: RefObject<LedState> }) {
   const hemi = useRef<THREE.HemisphereLight>(null)
   const key = useRef<THREE.DirectionalLight>(null)
   const sun = useRef<THREE.DirectionalLight>(null)
+  const fillA = useRef<THREE.PointLight>(null)
+  const fillB = useRef<THREE.PointLight>(null)
+  const lamp = useRef<THREE.PointLight>(null)
   const last = useRef(-1)
+  const gl = useThree((s) => s.gl)
 
   useFrame(() => {
-    if (sun.current) sun.current.intensity = ((sun.current.userData.base as number | undefined) ?? 3) * throughCurtains(curtains.current.value)
+    const open = curtains.current.value
+    const lampOn = led.current.value // 0 to 1: how lit the wall lamp is
+    const lit = Math.max(open, lampOn) // a room is bright if the daylight is let in or the lamp is on
+    if (lamp.current) lamp.current.intensity = LAMP_ROOM * lampOn
+    if (sun.current) sun.current.intensity = ((sun.current.userData.base as number | undefined) ?? 3) * throughCurtains(open)
+    if (hemi.current) hemi.current.intensity = ((hemi.current.userData.base as number | undefined) ?? 0.3) * roomLight(lit)
+    if (key.current) key.current.intensity = ((key.current.userData.base as number | undefined) ?? 1.3) * roomLight(lit)
+    if (fillA.current) fillA.current.intensity = FILL_A * roomLight(lit)
+    if (fillB.current) fillB.current.intensity = FILL_B * roomLight(lit)
+    setExposure(gl, exposure(lit))
     const slot = Math.floor(Date.now() / 20000) // the light changes slowly: retint every 20 s
     if (slot === last.current || !hemi.current || !key.current || !sun.current) return
     last.current = slot
@@ -83,8 +110,10 @@ export default function Lights({ glow, curtains }: { glow: RefObject<THREE.Point
         shadow-normalBias={0.04}
       />
       {/* a soft fill for the right side of the desk, the plants and the floor below it */}
-      <pointLight position={[2.4, 3.4, 4.6]} intensity={10} distance={13} decay={2} color="#ffe8cc" />
-      <pointLight position={[-1, -2.5, 3]} intensity={9} distance={16} decay={2} color="#ffe6c8" />
+      <pointLight ref={fillA} position={[2.4, 3.4, 4.6]} intensity={FILL_A} distance={13} decay={2} color="#ffe8cc" />
+      <pointLight ref={fillB} position={[-1, -2.5, 3]} intensity={FILL_B} distance={16} decay={2} color="#ffe6c8" />
+      {/* the wall lamp's light for the whole room: warm, from high up in the middle of it (the lit block itself is in room/QuestionBlockLight) */}
+      <pointLight ref={lamp} position={[-10, 15, 10]} intensity={0} distance={80} decay={2} color="#fff0d8" />
       <pointLight ref={glow} color="#b9e6c4" intensity={0} distance={4} decay={2} />
     </>
   )

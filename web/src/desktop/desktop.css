@@ -6,11 +6,8 @@
   font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 13px;
   color: #111;
-  /* original wallpaper: deep gradient with soft glows */
-  background:
-    radial-gradient(60% 50% at 20% 25%, rgba(120, 90, 255, 0.55), transparent 70%),
-    radial-gradient(55% 55% at 80% 70%, rgba(0, 200, 170, 0.45), transparent 70%),
-    linear-gradient(160deg, #0b1230, #1a0f3a 55%, #08222b);
+  /* the wallpaper is the holographic background drawn by JarvisBackground; this is its black base while that loads */
+  background: #000;
   animation: desktop-in 0.7s ease-out both;
   user-select: none;
 }
@@ -69,9 +66,11 @@
 .desktop__area {
   position: absolute;
   inset: 0;
+  pointer-events: none; /* empty desktop: clicks reach what is behind (the hologram); the windows take their own */
 }
 
 .win {
+  pointer-events: auto;
   position: absolute;
   display: flex;
   flex-direction: column;

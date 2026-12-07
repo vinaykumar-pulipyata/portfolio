@@ -52,6 +52,16 @@
 .hint__pill:active {
   transform: translateY(1px) scale(0.98);
 }
+.hint__pill--says {
+  border-color: rgba(255, 130, 130, 0.5);
+  animation: hint-says 0.35s cubic-bezier(0.22, 0.8, 0.2, 1) both;
+}
+@keyframes hint-says {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
 .hint__dot {
   width: 8px;
   height: 8px;

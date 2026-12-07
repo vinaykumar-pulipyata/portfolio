@@ -26,13 +26,15 @@ preloadImages(iconUrls()).then(
 // 2. walk: the camera walks toward the window, turns to the desk and sits down
 // 3. the closed laptop waits for a click
 // 4. the laptop opens and the camera leans in, stopping short so the laptop's frame stays in view
-// 5. title (on the laptop's screen), Enter
+// 5. title (on the laptop's screen), shown for 2 s, then the desktop loads by itself
 // 6. desktop + dock, on the laptop's screen
 // Move the mouse away from the screen -> 'away': the camera eases back to the desk, the laptop stays open. Click it to return.
-// Shut Down (in the dock) -> 'off' for 2 s -> boot again, then straight to the title, already at the laptop.
+// Shut Down (in the dock) -> 'off': the display goes dark, the camera eases back to the desk and the lid closes -> 'closed', waiting for a click
+// again (no reload and no boot; the desktop is reset, so the next visit starts at the title). Without the 3D scene it is a black screen, then boot.
 type Stage = 'boot' | 'walk' | 'closed' | 'opening' | 'title' | 'desktop' | 'away' | 'off'
 
-const OFF_MS = 2000
+const OFF_MS = 2700 // the shutdown: the camera eases back (1.5 s) and the lid swings shut, then the laptop waits closed
+const OFF_PLAIN_MS = 2000 // without the 3D scene: a black screen for this long, then start-up replays
 const AWAY_MARGIN = 28 // px outside the screen the pointer must go ...
 const AWAY_AFTER_MS = 450 // ... and stay for this long, to go back to the desk
 
@@ -52,17 +54,16 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 
 export default function App() {
   const [stage, setStage] = useState<Stage>('boot')
-  const [restarted, setRestarted] = useState(false) // true after a shutdown: the second time the laptop is already open and you are at it
   const [titleGone, setTitleGone] = useState(false)
   const [sceneGone, setSceneGone] = useState(false)
   const [entered, setEntered] = useState(false) // the desktop has been reached at least once (it stays mounted from then on, so its windows are kept)
   const [hint, setHint] = useState(false)
-  const [cycle, setCycle] = useState(0) // bumping this remounts everything with fresh state
+  const [cycle, setCycle] = useState(0) // bumping this remounts everything with fresh state (only used when there is no 3D scene)
   const canEmbed = useEmbedded()
   const embedded = canEmbed && !sceneGone // the portfolio goes inside the laptop's screen (otherwise full screen)
 
-  // after boot: the walk to the desk, unless it is not there (restart, or the 3D scene could not start)
-  const afterBoot = useCallback(() => setStage(restarted || sceneGone ? 'title' : 'walk'), [restarted, sceneGone])
+  // after boot: the walk to the desk, unless the 3D scene could not start
+  const afterBoot = useCallback(() => setStage(sceneGone ? 'title' : 'walk'), [sceneGone])
   const arrive = useCallback(() => setStage((s) => (s === 'walk' ? 'closed' : s)), [])
   const start = useCallback(() => setStage((s) => (s === 'closed' || s === 'away' ? 'opening' : s)), [])
   const toTitle = useCallback(() => setStage((s) => (s === 'opening' ? (entered ? 'desktop' : 'title') : s)), [entered])
@@ -76,7 +77,7 @@ export default function App() {
     setStage((s) => (s === 'boot' || s === 'walk' || s === 'closed' || s === 'opening' ? 'title' : s))
   }, [])
 
-  // After Enter: let the title fade out.
+  // After the title's two seconds: let it fade out.
   useEffect(() => {
     if (stage !== 'desktop') return
     const a = setTimeout(() => setTitleGone(true), 600)
@@ -122,19 +123,24 @@ export default function App() {
     }
   }, [stage, embedded])
 
-  // Screen stays black for a moment, then start-up runs again from the boot screen.
+  // Shut down: with the 3D scene, the display goes dark, the camera eases back and the lid closes, and then the laptop waits for a click
+  // again; the desktop is reset (its windows closed, the title to come again). Without the scene: a black screen, then start-up again.
   useEffect(() => {
     if (stage !== 'off') return
-    const t = setTimeout(() => {
-      setRestarted(true)
-      setTitleGone(false)
-      setEntered(false)
-      setHint(false)
-      setStage('boot')
-      setCycle((c) => c + 1)
-    }, OFF_MS)
+    const t = setTimeout(
+      () => {
+        setTitleGone(false)
+        setEntered(false)
+        setHint(false)
+        if (sceneGone) {
+          setStage('boot')
+          setCycle((c) => c + 1)
+        } else setStage('closed')
+      },
+      sceneGone ? OFF_PLAIN_MS : OFF_MS,
+    )
     return () => clearTimeout(t)
-  }, [stage])
+  }, [stage, sceneGone])
 
   const showTitle = stage === 'title' || (stage === 'desktop' && !titleGone)
   const laptopOpen = stage === 'opening' || stage === 'title' || stage === 'desktop' // you are at the laptop, the camera leaning in
@@ -150,7 +156,7 @@ export default function App() {
               walking={stage === 'walk'}
               arrived={stage !== 'boot' && stage !== 'walk'}
               embedded={embedded}
-              startEngaged={restarted}
+              closing={stage === 'off'}
               onWalked={arrive}
               onStart={start}
               onOpened={toTitle}
@@ -167,7 +173,7 @@ export default function App() {
         {entered && <Desktop onShutdown={toOff} />}
       </LaptopFrame>
       {hint && stage === 'desktop' && <p className="laptop-hint">Move the mouse away from the screen to go back to the desk</p>}
-      {stage === 'off' && <div className="screen-off" />}
+      {stage === 'off' && sceneGone && <div className="screen-off" />}
     </Fragment>
   )
 }

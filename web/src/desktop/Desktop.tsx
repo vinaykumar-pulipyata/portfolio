@@ -5,6 +5,7 @@ import MenuBar from './MenuBar'
 import Dock from './Dock'
 import Window from './Window'
 import ShutdownOverlay from './ShutdownOverlay'
+import JarvisBackground from './JarvisBackground'
 import { DesktopContext } from './DesktopContext'
 import { useViewport } from './ViewportContext'
 import './desktop.css'
@@ -21,6 +22,9 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
   const [phase, setPhase] = useState<'idle' | 'closing' | 'countdown'>('idle')
   const [count, setCount] = useState(COUNTDOWN_FROM)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  // the hologram is the desktop's background, always; with no window showing it gets the full frame rate, and with windows over it a calmer one
+  const empty = wins.every((w) => w.minimized)
 
   const running = useMemo(() => new Set<AppId>(wins.map((w) => w.id)), [wins])
 
@@ -62,6 +66,7 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
   return (
     <DesktopContext.Provider value={{ open, close }}>
       <div className="desktop">
+        <JarvisBackground calm={!empty} w={viewport.w} h={viewport.h} />
         <MenuBar />
         <main className="desktop__area">
           {apps.map((a) => {

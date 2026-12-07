@@ -68,33 +68,6 @@
   }
 }
 
-.title__begin {
-  background: none;
-  border: none;
-  color: #b8f7c4;
-  font: inherit;
-  font-size: clamp(14px, calc(2 * var(--vw, 1vw)), 20px);
-  padding: 0.6em 1.2em;
-  cursor: pointer;
-  text-shadow: 0 0 6px rgba(120, 255, 150, 0.4);
-}
-
-.title__begin:focus-visible {
-  outline: 1px dashed rgba(184, 247, 196, 0.7);
-  outline-offset: 4px;
-}
-
-.title__cursor {
-  margin-left: 0.5em;
-  animation: title-blink 1s steps(1) infinite;
-}
-
-@keyframes title-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 .title__footer {
   position: absolute;
   z-index: 1;
@@ -109,8 +82,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .title,
-  .title__name,
-  .title__cursor {
+  .title__name {
     animation: none;
   }
   .title {

@@ -31,11 +31,13 @@
 
 .laptop-hint {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: clamp(16px, 4vh, 40px);
+  /* in the bottom right, level with the dock but clear of it (the dock is in the middle) */
+  left: auto;
+  right: clamp(16px, 3vw, 44px);
+  bottom: clamp(20px, 4.5vh, 44px);
+  max-width: min(300px, 25vw);
   z-index: 11;
-  text-align: center;
+  text-align: right;
   font: 500 14px/1.4 system-ui, sans-serif;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.85);

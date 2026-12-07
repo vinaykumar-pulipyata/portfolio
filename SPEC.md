@@ -10,12 +10,12 @@ Sequence: boot (real preparation steps) -> the camera walks in at eye level towa
 
 1. **Boot (first).** Terminal-style lines, each a real preparation step reported by the code that does it: 3D engine chunk, studio lighting (reflection environment), textures, laptop model, keyboard, desk props, shader compilation (done ahead so the first visible frame never stutters), icons. A line ticks only when its step is done; the bar is the share of steps finished; minimum 2 s; a step that never reports in is shown as failed after 12 s and the boot carries on; Skip link. The 3D scene mounts hidden under the boot screen and prepares itself. If the scene cannot start (no WebGL), the page skips the room and goes to the title screen, full screen.
 2. **Walk-in (about 5 s).** Eye height (1.6 m). Walk toward the window (2.5 s), pause (0.4 s), turn 90 degrees left (1.5 s), settle (0.6 s) in the chair, looking down at the desk. The start frame shows the whole window and most of the desk. Sine easing; reduced-motion makes it ~4x faster and removes the footstep bob.
-3. **At the desk.** The closed laptop waits for a click (hover cracks the lid; Enter or Space also starts it). The mouse turns the view a little. At the far right edge of the screen the view leans back and swivels to the window (lens widens to 64 degrees so the whole window fits); it stays there until the mouse goes to the left of the screen, then turns back slowly. Things on the desk and wall are clickable (section 2.1).
-4. **Laptop opens.** The lid opens on a damped spring (~1.3 s), the screen wakes, the camera leans in (~2.3 s) and stops with the screen at 78% of the window height, the laptop's frame around it.
-5. **Title screen.** "{Name} / Portfolio" and `Press Enter to begin` (`Tap to begin` on touch), on the laptop's screen.
-6. **Desktop.** On the laptop's screen: menu bar, always-visible dock, About opens slowly on its own. The page is laid out at 1440 x 902 and warped onto the 3D screen by a per-frame CSS `matrix3d` from the projected screen corners, so it follows the camera exactly. `vw` and `vh` in the page CSS are redefined (`--vw`, `--vh`) to the design size; drag deltas are divided by the on-screen scale.
-7. **Back to the desk.** The pointer outside the screen (28 px margin) for 450 ms, after having been on it once, sends the camera back to the chair (1.5 s). The display stays on, non-interactive; the desktop stays mounted so windows are kept. Clicking the laptop leans in again, straight to the desktop.
-8. **Shut Down.** Dock Settings -> Shut Down (windows close, thank-you dialog, 5 s countdown) -> 2 s black -> boot -> title at the open laptop (no walk-in).
+3. **At the desk.** The closed laptop waits for a click (hover cracks the lid; Enter or Space also starts it). The mouse turns the view a little (slowly: the pointer is smoothed at about 1.2 per second, so the view trails it by roughly a second, and its strength was cut by about 40%). At the far right edge of the screen (using a faster pointer smoothing of 3 per second, with thresholds at +0.75 to turn and -0.15 to return) the view leans back and swivels to the window (lens widens to 64 degrees so the whole window fits); it stays there until the mouse goes to the left of the screen, then turns back slowly. The turn only starts once the camera is at the desk and has rested there for 0.6 s, so leaving the laptop screen by the right edge first eases back to the desk, and only then (if the mouse is still out at the right) swivels to the window. It also never starts while the Black Pearl, the Tumbler, the clock or the phone is held in the middle of the view; the view then stays where it is. Things on the desk and wall are clickable (section 2.1).
+4. **Laptop opens.** The lid opens on a damped spring (~1.3 s), the screen wakes, the camera leans in (~2.3 s) and stops with the screen at 94% of the window width (3% empty on each side; `SCREEN_FILL_W` in `scene/screenFit.ts`), but never more than 96% of the window height (`SCREEN_FILL_H_MAX`), so a window wider than the screen's 1.6:1 shape keeps the margins at the sides larger and the top and bottom at 2%. Aspect 1.6 (for example 1440 x 900) gives 3% at the sides; 16:9 gives about 7%.
+5. **Title screen.** "{Name} / Portfolio" on the laptop's screen for 2 seconds (`SHOW_MS` in `title/TitleScreen.tsx`); there is nothing to press. It then fades out (0.6 s) and the desktop loads. The 2 seconds start when the title appears on the screen: after the camera has leaned in on the first visit, and at the open laptop after a restart.
+6. **Desktop.** On the laptop's screen: menu bar, always-visible dock, About opens slowly on its own. The page is laid out at 1440 x 902 and warped onto the 3D screen by a per-frame CSS `matrix3d` from the projected screen corners, so it follows the camera exactly. While the camera is at the desk (display on, not in use) the page is layered *behind* the canvas (page z-index 4, canvas 5, vignette 6): the 3D screen material is switched to a see-through blend (all blend factors zero, depth still written) so the page shows through exactly where nothing is in front of it, and the glass cover over the display is hidden (its studio reflections would show as static streaks over a live page). When the page is in use (title or desktop) it goes back on top (z-index 10) and the screen is drawn normally. `vw` and `vh` in the page CSS are redefined (`--vw`, `--vh`) to the design size; drag deltas are divided by the on-screen scale.
+7. **Back to the desk.** The pointer outside the screen (28 px margin) for 450 ms, after having been on it once, sends the camera back to the chair (1.5 s). Going out through the right edge does not skip the desk: the window turn waits for the camera to arrive (see step 3). The display stays on, non-interactive; the desktop stays mounted so windows are kept. Clicking the laptop leans in again, straight to the desktop.
+8. **Shut Down.** Dock Settings -> Shut Down (windows close, thank-you dialog, 5 s countdown) -> the display goes dark within 0.5 s, the camera eases back to the desk (1.5 s), and after 1.0 s the lid swings shut (0.9 s, eased); at 2.7 s the app resets the desktop (windows closed, the title will play again) and the closed laptop waits for a click, as at the start of step 3. The page is not reloaded, the boot screen does not replay and the walk-in does not repeat; the next click opens the laptop and shows the title, then the desktop. Without the 3D scene there is no laptop to close, so it is 2 s of black and then boot, as before. Timings: `OFF_MS` in `App.tsx`; `CLOSE_DELAY` and `CLOSE_DUR` in `scene/Scene.tsx`.
 
 Windows under 900 px wide (phones) use the portfolio full screen, not embedded.
 
@@ -25,21 +25,45 @@ Built in code, lit by the visitor's real local time. Left to right, roughly:
 | Object | What it does |
 |--------|--------------|
 | Window (far wall) | Sky shader: real sun position, moon phase and orientation, stars, clouds, hills; sun/moon light enters through it and casts shadows |
-| Curtains | Click the curtains or the window (or press C) to close/open; closed cuts the sunlight and the outside sounds |
+| Curtains | Click the curtains or the window (or press C) to close/open; closed cuts the sunlight to 4% and darkens the room: the sky-fill, key and fill lights drop to 10% and the exposure to 40% (`scene/lighting/Lights.tsx`), all easing with the curtains; it also cuts the outside sounds. The wall lamp counts as light: with it on, the room is lit as if the curtains were open. The laptop's glow and the toys' own lights are not dimmed |
 | Outside sounds | Crickets and fireflies at night, sparrows in the morning (about 6-11), only when turned to the window with the curtains open; fade with the turn and the curtains |
 | Wall-mounted desk, chair | Floating walnut desk fixed to the left wall; black-leather gaming chair with red accents |
 | Laptop | Opens to the portfolio; full keyboard legends |
 | Flap clock | Real time; click to pick it up (floats to you, ticks once a second with the flaps) |
-| Phone on a stand | Wallpaper photo, no clock |
+| Phone on a stand | Wallpaper photo, no clock, a fingerprint sensor near the bottom of the screen. Click: lifts off its stand to the middle of the view and scans, then refuses (section 2.3) |
 | Earbuds case | Click: lid opens (snap) and a lo-fi loop plays; click again closes and stops |
 | Coffee mug on a coaster | Click: lifts to you, a sip (sound, the level drops), returns; steam rises |
 | Snake plant, succulent | Glisten when sprayed |
-| Plant sprayer (wall hook) | Click: flies off the hook, waters the snake plant twice, then the succulent twice (hiss each time), flies back |
+| Plant sprayer (wall hook) | Hangs on the back wall at (3.65, 4.6), above and left of the plants. Click: flies off the hook, waters the snake plant twice, then the succulent twice (hiss each time), flies back. The mist is aimed at the plants' shared positions (`desk/layout.ts`) and its speed scales with the distance, so it stops at the leaves |
 | Pirate-ship wave toy "Black Pearl" (right of the laptop) | A galleon rides a swell of blue gel in a glass case on a walnut base with a brass plaque; bubbles, condensation, caustics; the ship's pitch/roll/heave follow the waves; click: it floats to the middle of the view (swell surges, water rush); click again, Esc or click empty space puts it back |
+| Dark Knight Tumbler (in front of the Black Pearl, desk position x 2.0, z -1.0) | Collectible Batmobile, 2.0 units long (twice the Black Pearl's width); click: lifts to the middle of the view and wakes up; drag turns and tips it; click again, Esc or click empty space puts it back (section 2.2) |
 | Sticky notes (grid of ten) | Click one to peel it off; when all are gone a new set goes up |
-| Question-block light (wall) | Pixel-art block; comes on by itself at dusk; click: bump, chime, switch |
+| Question-block light (wall) | Pixel-art block; comes on by itself at dusk; click: bump, chime, switch. When on it lights the whole room (its own glow, plus one broad warm light high in the middle of the room, 380 candela) and lifts the dimming of closed curtains, so a shut room goes dark only while the lamp is off |
 
-Sounds are all synthesised (`scene/shared/sound.ts`); browsers allow them only after a first click.
+Sounds are all synthesised (`scene/shared/sound.ts`, and `scene/desk/batmobile/sound.ts` for the Tumbler); browsers allow them only after a first click. The Black Pearl's ship also cannot be drowned: the hull may never ride lower than the highest crest under it less 0.02 (in the display's units), so the gel never washes over the main deck, even in the surge after a click.
+
+### 2.1a Held objects and the start hint
+- **Held means brought to the middle of the view.** The Black Pearl, the Tumbler, the phone and the clock can be. They are put back by a click on the object, a click on empty space, or Esc, and all are put back when the laptop is opened.
+- **Exclusive:** picking up the Black Pearl puts a held Tumbler or phone back; picking up the Tumbler puts back a held Black Pearl or phone; picking up the phone puts back a held Black Pearl, Tumbler or clock; picking up the clock puts back a held phone. (The clock and the Black Pearl or Tumbler are not exclusive of each other.)
+- **The start hint** ("Click the laptop to start", or "... to go back" when away) is shown only in the closed and away stages, and only when none of the four is held. If the phone has refused, the pill shows the phone's answer in its place (a shared store, `scene/phoneSays.ts`, that the scene writes and `ui/StartHint.tsx` reads).
+
+### 2.2 The Dark Knight Tumbler (`web/src/scene/desk/batmobile/`)
+- **Reference:** 14 photos of a 1:24 die-cast toy, 27.5 x 15.5 x 9.5 cm (kept locally in `design references/`). Prioritised over the written brief where they differ: the lights glow blue-white at the turbine (as in the lit-toy photo), one centred seat, a one-piece roof lid.
+- **Units and axes:** the model is built in centimetres (X width, Y up, Z length; nose to -Z, turbine to +Z, origin on the ground at the centre line) and shown at `SCALE = 2 / 27.5` world units per cm: 2.0 long, about 1.13 wide, 0.69 tall. All dimensions are in `config.ts`. At rest it is parked side-on at (2.0, 0, -1.0), yaw 90 degrees, nose to the left of the view.
+- **Built from:** a hull lofted from 7 cross-sections (flat-shaded triangles, planar UVs, open over the cockpit between z -5.5 and 3.0); raised plates placed on hull faces by parameter; 2 front tyres (lathe profile with three grooves and a canvas grid bump map); 4 rear tyres (lathe carcass plus 100 instanced rounded tread blocks each, in dual pairs); wheel discs with instanced bolts; swing arms with gold nubs; a turbine pod (lathe), copper ring, 16-rib titanium sleeve, 12-vane rotor and a lit core; two springs; six fins with 7 ribs each on gold struts; a single roof lid (extruded faceted shell with a raised arrow crease, ribs and hinge barrels); a central windshield (two panes either side of a raised spine); side windows; a cockpit (floor, walls, bucket seat with ribbed back, headrest, bulkhead, console, dash, steering yoke, pedals, wire); an underside (rails, cross-members, pipe, instanced fasteners).
+- **Materials:** matte primary armour, satin secondary plates, gunmetal, steel, gold, titanium, copper, rubber (with a plain and a grid variant), clear cool-tinted glass at 30% opacity, and emissive materials for the headlights, auxiliary lamps, tail lights, dash and turbine. Procedural grain and scratch canvases supply roughness and bump.
+- **Lights:** 2 spotlights (headlights), 1 turbine point light, 1 dash point light, plus emissive materials and a glow sprite at each headlight. They are always in the scene at zero intensity (no shader recompiles).
+- **Interaction:** click to lift (to 4.0 units from the camera at 0.1 scale); drag to turn (0.011 rad per pixel) and tip (0.008 rad per pixel, clamped to +/-0.9 rad); a press that moves more than 5 px is a drag, not a click.
+- **Wake-up sequence** (progress `p` runs 0 to 1 in 3.6 s when held, back in 1.6 s when put down): lights `p` 0-0.12; lid `p` 0.14-0.58 (eased; lifts at the front by 1.15 rad, hinged at the rear); fins 0.3-0.62 (extra 0.22 rad tilt); turbine 0.5-0.8; exhaust 0.72-0.96. The wheels roll at up to 1.6 rad/s once it wakes.
+- **Exhaust:** 420 GPU-animated points (no CPU update), blue-white at the nozzle fading to grey, spreading and rising as they age. Largest puffs are limited by the graphics card's maximum point size.
+- **Sound** (`batmobile/sound.ts`, master level 0.04): switch click for the lights; latch clunk and a 1.5 s pneumatic hiss with a faint servo as the lid starts, a clunk at its end; reverse on closing; engine idle (three low voices through a low-pass with a slow lope), a turbine whine and the rush of air, all following the turbine speed and exhaust amount; faded out and stopped when the car is back and fully shut down.
+- **Not built (from the original brief):** a separate configurator UI (camera presets, per-system buttons, studio and cinematic modes), component-selection panel, heat distortion, bloom, normal and metalness maps. It is a desk prop inside the existing scene.
+
+### 2.3 The phone's fingerprint scan (`web/src/scene/desk/phoneScan.ts`, `Phone.tsx`)
+- **Sensor:** drawn on the phone's screen canvas at (132, 456) of 264 x 568 px, radius 30, above the gesture bar, over the wallpaper.
+- **Click** lifts the phone body off its stand (the stand stays) to 3.0 units in front of the camera at 1.7 scale, screen toward the camera, top up, held straight on (no tilt or turn). **Timeline:** 0 to 0.8 s it arrives; 0.8 to 2.6 s it scans (silent: cyan print and glow, three sweeps of a beam, a ring filling clockwise); at 2.6 s it refuses: two square-wave buzzes (165 to 120 Hz), the print and ring turn red, a short head-shake in the screen's plane, and the answer appears in the start-hint pill: "Nice try, buddy! But this phone is loyal to me. 😎". The answer is not drawn on the phone's screen and is not spoken.
+- **Put back** (click it, click empty space, Esc, or pick up another object, see 2.1a): the phone returns to its stand, the answer is cleared, and the screen goes back to the wallpaper and idle sensor.
+- The screen texture is repainted only when what it shows changes.
 
 ## 3. Desktop
 
@@ -53,11 +77,11 @@ Always visible along the bottom of the screen (it slides up once when the deskto
 
 | App      | Section            | Notes |
 |----------|--------------------|-------|
-| About    | About              | Opens at 90% of screen, slow auto-open on load |
+| About    | About              | Opens at the full width of the screen and 90% of its height (above the dock), slow auto-open on load |
 | Resume   | Resume (PDF)       | Placeholder; About links here until a PDF exists |
 | Terminal | Profile (CLI)      | Prompt only, input not built yet |
 | Contact  | Contact            | Mail-style icon |
-| Settings | System menu        | Not a window. Clicking it shows **Shut Down**: closes windows, one dialog with the thank-you message and a 5 s countdown, 2 s black screen, then replays boot, title and desktop (not the laptop opening) |
+| Settings | System menu        | Not a window. Clicking it shows **Shut Down**: closes windows, one dialog with the thank-you message and a 5 s countdown, then the display goes dark and the laptop closes (no reload; see section 2, step 8) |
 
 Icons: images from `web/public/icons/{id}.png|svg`, with emoji-tile fallback.
 
@@ -67,7 +91,24 @@ Draggable by title bar (kept reachable), traffic-light buttons (close / minimize
 ### 3.4 About
 Sidebar (profile photo, name, role, section links, "Get in touch") + content: Welcome, intro, thanks/contact paragraph, resume block, optional About me / What I do / Skills (hidden until filled in `about.ts`). Layout follows a reference image kept locally (not in git).
 
-### 3.5 Contact
+### 3.5 The desktop wallpaper: the holographic assistant (`web/src/desktop/JarvisBackground.tsx`, `web/src/desktop/jarvis/`)
+- **When:** it is the desktop's wallpaper, always: behind the menu bar, the windows and the dock, from the moment the desktop first appears (a black base shows for the instant its code loads, then it fades in over 1.2 s). It replaces the earlier CSS gradient wallpaper. Its code (about 45 kB, 12 kB gzipped) is loaded, and its WebGL scene built, when the desktop mounts. It draws at the display's frame rate while no window is showing, and at about 30 frames a second while any window is showing (every open one minimised counts as none), measuring time since its last draw so it moves at the same speed either way. It is disposed with the desktop (for example after Shut Down).
+- **What the viewer sees:** pure black (`#000`, no gradient, stars, panels, text or borders) with one object centred in it, about 57% of the height (never more than 75% of the width): concentric, independently turning ring systems around a spherical core, in cyan and ice blue (`#00D9FF`, `#00AFFF`, `#8AEFFF`, `#075C80`, `#003C56`, `#D8FAFF`).
+- **Scene** (own `WebGLRenderer`, perspective camera at 32 degrees looking almost straight on, `EffectComposer` with `RenderPass`, `UnrealBloomPass` (strength 1.0 to 1.7 with energy and click pulse, radius 0.35, threshold 0.12) and `OutputPass`). Everything is additive, writes no depth, and uses custom GLSL.
+- **Structure** (radii in scene units as designed; the ring systems, grid and pulses are drawn at 0.9 of these, the orbits at 0.95, and the core at full size; each system is its own module and group at its own depth):
+  - `OuterRingSystem`: arcs at 5.5 (seven, some drawn as three parallel lines, with end nodes and radial connectors, a bright scan head running round them), a dashed ring at 5.38 with a block every 30 degrees, a 540-tick scale at 5.1, and four angular indicators at 5.66.
+  - `RadialTickSystem`: the tick scales: minor 0.035, medium 0.09 (every 5th), major 0.16 (every 10th), emphasised 0.24 (every 50th).
+  - `InnerRingSystem`: secondary ring 4.5 (five long arcs, blocks in the gaps), technical ring 3.9 (an inward-facing scale, calibration blocks, a strong scan), segmented ring 3.3 (24 alternately thick and thin segments, parallel outlines, connector nodes and blocks; its speed eases between faster and slower), inner ring 2.7 (three arcs, a dashed track, radial blocks, a fine scale).
+  - `CentralCore`: a white-blue heart, two Fresnel shells with fine lines drifting over them, a wire icosphere with bands of energy climbing it, two latitude/longitude shells turning against each other, a node lattice, three tilted, spinning, precessing gyroscope rings (radii 1.8, 1.5, 1.25) with ticks and nodes, and 110 motes of energy computed on the GPU.
+  - `OrbitalSystem`: five elliptical orbits in tilted planes (precessing slowly), each with a bright body and a fading trail, so some pass in front of the core and some behind.
+  - `HolographicGrid`: a very faint polar grid well behind the rings. `DataPulseSystem`: 36 pulses running out and in along its 12 spokes, two soft sweeping beams (a 2.6 s sweep every 11 s, and another every 14 s), and the shock ring.
+  - `BloomController`, `AnimationController` (time and smoothed state), `JarvisScene` (renderer, camera, pointer, resize, disposal), `geometry.ts` (polar line, arc, tick, block, bracket and sphere-grid builders), `shaders.ts` (line, core-line, Fresnel, node, mote, pulse, beam and shock materials), `palette.ts`.
+- **Motion:** every angle is integrated from its speed over time (so a change of speed never makes anything jump) and every other motion is a function of the clock: deterministic, frame-rate independent, no per-frame randomness. The rings turn at 0.008 to 0.16 radians a second, alternately clockwise and counter-clockwise; nothing spins as one object.
+- **Interaction:** the camera and the whole object lean up to about 0.35 units (the camera) and 3 degrees (the object) toward the mouse (smoothed). A click on the core (within about 1.7 units of it, where the click is not on a window, the menu bar or the dock) energises the hologram: a shock ring expands, the bloom flashes, and everything runs about 60 to 80% faster and brighter; another click settles it back. The default state is fully animated without any interaction.
+- **Responsive and cost:** the canvas takes the desktop's own size (it is laid out at 1440 x 902 on the laptop's screen, or the window's size full screen), at up to 1.5x pixel density and at most about 2.6 million pixels; the camera stands back as far as the width needs. On narrow screens the finest marks (ticks, dashes, motes, pulses) are halved. Lines are drawn as `LineSegments` with a per-vertex alpha, repeated marks are single draw calls, and nothing is allocated per frame (the orbit bodies' points are rewritten in place). With reduced motion it runs for 4.5 simulated seconds and holds one still frame.
+- **Not verified here:** this was written and type-checked without a GPU or a screenshot, so the bloom strength, line brightness and the proportions between the systems are untuned; they are the numbers at the top of `BloomController.ts`, the opacities in each system and the radii listed above.
+
+### 3.6 Contact
 Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, email*, company, message* with counter); honeypot spam trap; sends via `formEndpoint` if set, else `mailto:`.
 
 ## 4. Spotlight (not built)
@@ -87,8 +128,8 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 
 ## 7. Tech stack
 - Vite + React + TypeScript, plain CSS
-- Three.js via React Three Fiber (lazy-loaded, prefetched during page load); sky and steam/mist are small shaders
-- Web Audio for the sounds (no audio files)
+- Three.js via React Three Fiber (lazy-loaded, prefetched during page load); the sky, steam/mist, the sprayer's mist and the Tumbler's exhaust are small shaders
+- Web Audio for the sounds (no audio files; the voice and speech synthesis are not used)
 - Two pages: the portfolio (`index.html`) and `question-block.html` (the standalone block)
 - Static hosting (Vercel / Netlify / GitHub Pages)
 - Not used (from the original plan): Tailwind, Framer Motion, drei
@@ -96,11 +137,11 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 ## 8. Constraints and risks
 - **Branding:** no Apple logo, wallpapers, or exact system icons/fonts; icons are original lookalikes or the user's own images. Don't imply Apple endorsement.
 - **Confidentiality:** public-safe content only; no internal employer project names or details.
-- **Accessibility:** keyboard-operable Enter prompt and dock, reduced-motion support.
+- **Accessibility:** keyboard-operable start (Enter or Space on the laptop hint) and dock, reduced-motion support.
 - **SEO / fallback:** canvas and boot text are not indexable; a plain HTML "simple version" is still needed **[TBD]**.
-- **Performance:** whole build ~2.9 MB; the 3D scene chunk ~274 kB (~88 kB gzipped) plus Three.js (~750 kB shared chunks); profile.gif is ~0.9 MB (loads only with About); favicon.gif ~387 kB; phone wallpaper 88 kB. Soft shadows from two shadow-casting lights; the scene redraws every frame.
+- **Performance:** whole build (`web/dist`) ~3.1 MB; the 3D scene chunk 356 kB (116 kB gzipped), shared Three.js chunks 385 kB (102 kB gzipped) and 365 kB (89 kB gzipped), main bundle 327 kB (113 kB gzipped), the hologram chunk 45 kB (12 kB gzipped, loaded on first use), question-block page 21 kB; profile.gif is ~0.9 MB (loads only with About); favicon.gif ~387 kB; phone wallpaper 88 kB. Soft shadows from two shadow-casting lights; the scene redraws every frame. The Tumbler adds four always-present lights and about 1,300 lines of code; it is built when the scene mounts.
 - **Mobile:** the 3D room is untested on phones; below 900 px the portfolio is full screen (not on the laptop's screen); windows go full-screen below 700 px.
-- **No GPU in the build environment:** the scene was verified by type-check, build and calculation, not by looking at it on a GPU; lighting and proportions may need tuning.
+- **No GPU in the build environment:** the scene was verified by type-check, build and calculation, not by looking at it on a GPU; lighting and proportions may need tuning. This applies in particular to the Tumbler (proportions, light levels, lid and seat clearances, glass), the phone scan, and the see-through display (its layering and the canvas's alpha); the Black Pearl's deck clearance was checked with a numeric float simulation.
 - **Clipboard / battery APIs:** need HTTPS; battery is Chromium-only.
 
 ## 9. Milestones
@@ -112,12 +153,13 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 | 3 | 3D laptop (procedural 14-inch notebook, studio lighting, spring-damped lid) + lid-open animation | Done |
 | 3b | The room: walk-in, window with a real-sky shader, desk, chair, interactive objects, sounds | Done |
 | 3c | The portfolio on the laptop's screen, and back to the desk | Done |
-| 4 | Desktop shell: wallpaper, menu bar, dock, windows | Done |
+| 3d | Desk toys: the Black Pearl wave toy, the Dark Knight Tumbler, the phone's fingerprint scan | Done (Tumbler and scan not yet looked at on a GPU) |
+| 4 | Desktop shell: wallpaper (the holographic assistant), menu bar, dock, windows | Done |
 | 5 | About + Contact apps | Done (About text partly TBD) |
 | 6 | Spotlight | Not started |
 | 7 | Resume content, terminal game + remaining easter eggs | In progress (terminal commands done) |
 | 8 | Real MacBook model + real boot assets | Not started |
-| 9 | Sound | Done for the room (synthesised); none in the desktop apps |
+| 9 | Sound | Done for the room (synthesised, including the Tumbler and the phone's refusal); none in the desktop apps |
 | 10 | Mobile + simple-version fallback, performance, a11y pass | Not started |
 | 11 | Deploy + custom domain | Not started |
 
@@ -125,7 +167,7 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 - Remaining About content: story, focus bullets, skills, facts, resume PDF.
 - Which projects and notes are public.
 - 3D model source (Blender vs free asset; check license).
-- Wallpaper (currently a CSS gradient) and dock icon images.
+- Dock icon images (the wallpaper is now the holographic background).
 - Domain name and hosting.
 - Returning-visitor behaviour; Spotlight vs About auto-open.
 - Whether to add an "Experience" dock item.
