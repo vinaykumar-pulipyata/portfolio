@@ -259,13 +259,9 @@ export default function AboutApp() {
               <div className="about__resume-icon" aria-hidden="true">📄</div>
               <div>
                 <h3>Looking for my resume?</h3>
-                {about.resumeUrl ? (
-                  <a href={about.resumeUrl} download>Click here to download it</a>
-                ) : (
-                  <button className="about__link" onClick={() => open('resume')}>
-                    Click here to view it
-                  </button>
-                )}
+                <button className="about__link" onClick={() => open('resume')}>
+                  Click here to view it
+                </button>
               </div>
             </section>
 

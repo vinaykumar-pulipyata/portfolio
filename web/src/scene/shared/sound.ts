@@ -784,7 +784,7 @@ export function playMouseClick(down: boolean) {
   const a = audio()
   if (!a) return
   const t = a.currentTime
-  const level = (down ? 1 : 0.55) * 0.45 // every part of the click is scaled by this (it started at 1, then 0.5, now 0.45)
+  const level = (down ? 1 : 0.55) * 0.2 // every part of the click is scaled by this: 20% of its original level (it was 0.5, then 0.45)
   const snap = (at: number, freq: number, vol: number) => {
     // the spring's snap: a few milliseconds of high-passed noise
     const len = Math.floor(a.sampleRate * 0.012)

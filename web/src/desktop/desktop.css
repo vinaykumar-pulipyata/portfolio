@@ -775,6 +775,61 @@
   border-top: 2px solid #1c1c24;
   border-bottom: 2px solid #1c1c24;
 }
+.resume {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #3b3d44;
+}
+.resume__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #f6f6f8;
+  border-bottom: 1px solid #d5d7e0;
+}
+.resume__name {
+  font-weight: 600;
+  color: #1c1c24;
+}
+.resume__actions {
+  display: flex;
+  gap: 8px;
+}
+.resume__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid #c9cfe6;
+  background: #fff;
+  color: #1c1c24;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.resume__btn:hover {
+  background: #eef1fb;
+}
+.resume__btn--primary {
+  background: #1767ee;
+  border-color: #1767ee;
+  color: #fff;
+}
+.resume__btn--primary:hover {
+  background: #0f56cc;
+}
+.resume__page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: none;
+  background: #3b3d44;
+}
 .about__aboutme {
   margin: 0 0 4px;
   font-size: clamp(28px, calc(3.6 * var(--vw, 1vw)), 40px);
