@@ -3,18 +3,42 @@
 Status: IN PROGRESS. Open items are marked **[TBD]**. For how to run and edit the site, see [README.md](README.md).
 
 ## 1. Concept
-An interactive portfolio that feels like turning on and using a laptop.
-Sequence: boot (real preparation steps) -> camera walks in at eye level toward the big window (a gaming chair in front of it), pauses, turns 90 degrees left to the wall-mounted desk, and settles -> closed laptop, click to start -> laptop opens and the camera leans in (the laptop's frame stays in view) -> title screen and macOS-style desktop on the laptop's screen; moving the mouse away from the screen goes back to the desk -> About opens automatically.
+An interactive portfolio that feels like walking into a room and using a laptop.
+Sequence: boot (real preparation steps) -> the camera walks in at eye level toward a big window, pauses, turns 90 degrees left to the wall-mounted desk and sits down -> closed laptop, click to start -> the laptop opens and the camera leans in (the laptop's frame stays in view) -> title screen and macOS-style desktop on the laptop's screen -> About opens automatically. Moving the mouse away from the screen goes back to the desk with the display left on.
 
 ## 2. Experience flow (as built)
 
-1. **Boot (first).** Terminal-style lines, each a real preparation step reported by the code that does it: 3D engine chunk, studio lighting (reflection environment), textures, laptop model, keyboard, desk props, shader compilation (done ahead so the first visible frame never stutters), icons. A line ticks only when its step is done; the bar is the share of steps finished; minimum 2 s; a step that never reports in is shown as failed after 12 s and the boot carries on; Skip link. The 3D scene mounts hidden under the boot screen and prepares itself. If the scene cannot start (no WebGL), the page skips the laptop and goes to the title screen.
-2. **Closed laptop (3D).** Waits for a click (hover cracks the lid; Enter or Space also starts it).
-3. **Laptop opens.** The lid opens on a damped spring (settled in ~1.3 s), the screen wakes, camera pushes in (~2.3 s) until the screen fills the viewport. Reduced-motion: ~4x faster, no idle sway.
-4. **Title screen.** "{Name} / Portfolio" and `Press Enter to begin` (`Tap to begin` on touch). Enter or click proceeds.
-5. **Desktop.** Fades in over the scene (scene is then unmounted). Menu bar, always-visible dock, About window opens slowly on its own (~0.9 s after the desktop appears, ~1.6 s animation).
+1. **Boot (first).** Terminal-style lines, each a real preparation step reported by the code that does it: 3D engine chunk, studio lighting (reflection environment), textures, laptop model, keyboard, desk props, shader compilation (done ahead so the first visible frame never stutters), icons. A line ticks only when its step is done; the bar is the share of steps finished; minimum 2 s; a step that never reports in is shown as failed after 12 s and the boot carries on; Skip link. The 3D scene mounts hidden under the boot screen and prepares itself. If the scene cannot start (no WebGL), the page skips the room and goes to the title screen, full screen.
+2. **Walk-in (about 5 s).** Eye height (1.6 m). Walk toward the window (2.5 s), pause (0.4 s), turn 90 degrees left (1.5 s), settle (0.6 s) in the chair, looking down at the desk. The start frame shows the whole window and most of the desk. Sine easing; reduced-motion makes it ~4x faster and removes the footstep bob.
+3. **At the desk.** The closed laptop waits for a click (hover cracks the lid; Enter or Space also starts it). The mouse turns the view a little. At the far right edge of the screen the view leans back and swivels to the window (lens widens to 64 degrees so the whole window fits); it stays there until the mouse goes to the left of the screen, then turns back slowly. Things on the desk and wall are clickable (section 2.1).
+4. **Laptop opens.** The lid opens on a damped spring (~1.3 s), the screen wakes, the camera leans in (~2.3 s) and stops with the screen at 78% of the window height, the laptop's frame around it.
+5. **Title screen.** "{Name} / Portfolio" and `Press Enter to begin` (`Tap to begin` on touch), on the laptop's screen.
+6. **Desktop.** On the laptop's screen: menu bar, always-visible dock, About opens slowly on its own. The page is laid out at 1440 x 902 and warped onto the 3D screen by a per-frame CSS `matrix3d` from the projected screen corners, so it follows the camera exactly. `vw` and `vh` in the page CSS are redefined (`--vw`, `--vh`) to the design size; drag deltas are divided by the on-screen scale.
+7. **Back to the desk.** The pointer outside the screen (28 px margin) for 450 ms, after having been on it once, sends the camera back to the chair (1.5 s). The display stays on, non-interactive; the desktop stays mounted so windows are kept. Clicking the laptop leans in again, straight to the desktop.
+8. **Shut Down.** Dock Settings -> Shut Down (windows close, thank-you dialog, 5 s countdown) -> 2 s black -> boot -> title at the open laptop (no walk-in).
 
-Returning-visitor behaviour (skip steps 1-4) **[TBD]**.
+Windows under 900 px wide (phones) use the portfolio full screen, not embedded.
+
+### 2.1 The room and its objects
+Built in code, lit by the visitor's real local time. Left to right, roughly:
+
+| Object | What it does |
+|--------|--------------|
+| Window (far wall) | Sky shader: real sun position, moon phase and orientation, stars, clouds, hills; sun/moon light enters through it and casts shadows |
+| Curtains | Click the curtains or the window (or press C) to close/open; closed cuts the sunlight and the outside sounds |
+| Outside sounds | Crickets and fireflies at night, sparrows in the morning (about 6-11), only when turned to the window with the curtains open; fade with the turn and the curtains |
+| Wall-mounted desk, chair | Floating walnut desk fixed to the left wall; black-leather gaming chair with red accents |
+| Laptop | Opens to the portfolio; full keyboard legends |
+| Flap clock | Real time; click to pick it up (floats to you, ticks once a second with the flaps) |
+| Phone on a stand | Wallpaper photo, no clock |
+| Earbuds case | Click: lid opens (snap) and a lo-fi loop plays; click again closes and stops |
+| Coffee mug on a coaster | Click: lifts to you, a sip (sound, the level drops), returns; steam rises |
+| Snake plant, succulent | Glisten when sprayed |
+| Plant sprayer (wall hook) | Click: flies off the hook, waters the snake plant twice, then the succulent twice (hiss each time), flies back |
+| Sticky notes (grid of ten) | Click one to peel it off; when all are gone a new set goes up |
+| Question-block light (wall) | Pixel-art block; comes on by itself at dusk; click: bump, chime, switch |
+
+Sounds are all synthesised (`scene/shared/sound.ts`); browsers allow them only after a first click.
 
 ## 3. Desktop
 
@@ -40,7 +64,7 @@ Icons: images from `web/public/icons/{id}.png|svg`, with emoji-tile fallback.
 Draggable by title bar (kept reachable), traffic-light buttons (close / minimize / zoom), double-click title bar to zoom, click to raise, multiple windows. Phones (<=700 px): windows are full-screen, no dragging.
 
 ### 3.4 About
-Sidebar (profile photo, name, role, section links, "Get in touch") + content: Welcome, intro, thanks/contact paragraph, resume block, optional About me / What I do / Skills (hidden until filled in `about.ts`). Layout follows the reference in `design-references/About.png`.
+Sidebar (profile photo, name, role, section links, "Get in touch") + content: Welcome, intro, thanks/contact paragraph, resume block, optional About me / What I do / Skills (hidden until filled in `about.ts`). Layout follows a reference image kept locally (not in git).
 
 ### 3.5 Contact
 Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, email*, company, message* with counter); honeypot spam trap; sends via `formEndpoint` if set, else `mailto:`.
@@ -62,7 +86,9 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 
 ## 7. Tech stack
 - Vite + React + TypeScript, plain CSS
-- Three.js via React Three Fiber (lazy-loaded, prefetched during page load)
+- Three.js via React Three Fiber (lazy-loaded, prefetched during page load); sky and steam/mist are small shaders
+- Web Audio for the sounds (no audio files)
+- Two pages: the portfolio (`index.html`) and `question-block.html` (the standalone block)
 - Static hosting (Vercel / Netlify / GitHub Pages)
 - Not used (from the original plan): Tailwind, Framer Motion, drei
 
@@ -71,8 +97,9 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 - **Confidentiality:** public-safe content only; no internal employer project names or details.
 - **Accessibility:** keyboard-operable Enter prompt and dock, reduced-motion support.
 - **SEO / fallback:** canvas and boot text are not indexable; a plain HTML "simple version" is still needed **[TBD]**.
-- **Performance:** Three.js chunk ~920 kB (~243 kB gzipped); profile.gif is ~0.9 MB (loads only with About); favicon.gif ~387 kB.
-- **Mobile:** 3D opening untested on phones; windows go full-screen.
+- **Performance:** whole build ~2.9 MB; the 3D scene chunk ~274 kB (~88 kB gzipped) plus Three.js (~750 kB shared chunks); profile.gif is ~0.9 MB (loads only with About); favicon.gif ~387 kB; phone wallpaper 88 kB. Soft shadows from two shadow-casting lights; the scene redraws every frame.
+- **Mobile:** the 3D room is untested on phones; below 900 px the portfolio is full screen (not on the laptop's screen); windows go full-screen below 700 px.
+- **No GPU in the build environment:** the scene was verified by type-check, build and calculation, not by looking at it on a GPU; lighting and proportions may need tuning.
 - **Clipboard / battery APIs:** need HTTPS; battery is Chromium-only.
 
 ## 9. Milestones
@@ -82,12 +109,14 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 | 1 | Scaffold + boot screen with real asset loader | Done |
 | 2 | Title screen | Done |
 | 3 | 3D laptop (procedural 14-inch notebook, studio lighting, spring-damped lid) + lid-open animation | Done |
+| 3b | The room: walk-in, window with a real-sky shader, desk, chair, interactive objects, sounds | Done |
+| 3c | The portfolio on the laptop's screen, and back to the desk | Done |
 | 4 | Desktop shell: wallpaper, menu bar, dock, windows | Done |
 | 5 | About + Contact apps | Done (About text partly TBD) |
 | 6 | Spotlight | Not started |
 | 7 | Resume content, terminal game + remaining easter eggs | In progress (terminal commands done) |
 | 8 | Real MacBook model + real boot assets | Not started |
-| 9 | Sound | Not started |
+| 9 | Sound | Done for the room (synthesised); none in the desktop apps |
 | 10 | Mobile + simple-version fallback, performance, a11y pass | Not started |
 | 11 | Deploy + custom domain | Not started |
 
@@ -95,7 +124,6 @@ Header with GitHub/LinkedIn icon buttons; email with copy icon; form (name*, ema
 - Remaining About content: story, focus bullets, skills, facts, resume PDF.
 - Which projects and notes are public.
 - 3D model source (Blender vs free asset; check license).
-- Sound: yes/no, which sounds.
 - Wallpaper (currently a CSS gradient) and dock icon images.
 - Domain name and hosting.
 - Returning-visitor behaviour; Spotlight vs About auto-open.

@@ -5,7 +5,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { canvas, seeded } from '../shared/canvas'
 import { slab } from '../shared/slab'
 
-// A racing-style gaming chair after the reference render (design-references/chair.png): black leather with
+// A racing-style gaming chair after a reference render: black leather with
 // crimson accents: red piping along the seams, red carbon-weave panels on the headrest and the back, a black
 // five-star base with red tips and red caster rims, flat 2D armrests. About 125 cm tall (1 unit = 100 mm).
 // Local frame: it faces +z, its origin is on the floor under the gas lift.

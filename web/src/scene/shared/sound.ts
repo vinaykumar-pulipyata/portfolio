@@ -369,23 +369,111 @@ function startNightAmbience(a: AudioContext): Ambience {
   }
 }
 
-let ambience: Ambience | null = null
+/** Morning outside the window: sparrows chattering in the trees, a little air under them. Chirps are short and a bit nasal, in small phrases. */
+function startMorningAmbience(a: AudioContext): Ambience {
+  const master = a.createGain()
+  master.gain.value = 0
+  master.connect(a.destination)
+
+  // a light breeze
+  const len = a.sampleRate * 3
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+  const air = a.createBufferSource()
+  air.buffer = buf
+  air.loop = true
+  const lp = a.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 600
+  const airGain = a.createGain()
+  airGain.gain.value = 0.03
+  air.connect(lp).connect(airGain).connect(master)
+  air.start()
+
+  // one chirp: a quick glide on a high note with a harsh overtone, shaped like a "cheep"
+  const chirp = (t: number, base: number, vol: number) => {
+    const f0 = base * (0.9 + Math.random() * 0.25)
+    const f1 = f0 * (0.78 + Math.random() * 0.5)
+    const dur = 0.06 + Math.random() * 0.06
+    const body = a.createBiquadFilter()
+    body.type = 'bandpass'
+    body.frequency.value = 3600
+    body.Q.value = 1.6
+    const g = a.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(vol, t + 0.008)
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+    body.connect(g).connect(master)
+    for (const [mult, amp] of [[1, 1], [2, 0.3]] as const) {
+      const o = a.createOscillator()
+      o.type = mult === 1 ? 'sine' : 'sawtooth'
+      o.frequency.setValueAtTime(f0 * mult, t)
+      o.frequency.linearRampToValueAtTime(f1 * mult, t + dur)
+      const og = a.createGain()
+      og.gain.value = amp
+      o.connect(og).connect(body)
+      o.start(t)
+      o.stop(t + dur + 0.02)
+    }
+  }
+  // three sparrows, each calling in short phrases of two to five chirps, with quiet gaps between
+  const birds = [
+    { base: 3100, next: 0.3, vol: 0.09 },
+    { base: 3600, next: 1.3, vol: 0.07 },
+    { base: 4200, next: 2.4, vol: 0.05 }, // the far one, quieter and higher
+  ]
+  const timer = setInterval(() => {
+    const now = a.currentTime
+    for (const b of birds) {
+      if (b.next < now) b.next = now
+      while (b.next < now + 1.2) {
+        const n = 2 + Math.floor(Math.random() * 4)
+        let t = b.next
+        for (let i = 0; i < n; i++) {
+          chirp(t, b.base, b.vol)
+          t += 0.14 + Math.random() * 0.1
+        }
+        b.next = t + 1.6 + Math.random() * 3.2
+      }
+    }
+  }, 300)
+
+  return {
+    setLevel: (v) => master.gain.setTargetAtTime(0.9 * v * v, a.currentTime, 0.7),
+    stop: () => {
+      clearInterval(timer)
+      master.gain.setTargetAtTime(0, a.currentTime, 0.1)
+      setTimeout(() => {
+        air.stop()
+        master.disconnect()
+      }, 600)
+    },
+  }
+}
+
+export type AmbienceKind = 'night' | 'morning'
+let ambience: { kind: AmbienceKind; amb: Ambience } | null = null
 
 /**
- * Keep the night sounds in step with the scene: playing while it is night and the curtains are open, fading out as they
- * close and stopping when they are shut. `level` is how open the curtains are (0 to 1). Called every so often; it only
- * starts once the browser lets audio play (after the visitor's first click).
+ * Keep the sounds outside the window in step with the scene: crickets and fireflies at night, sparrows in the morning;
+ * nothing the rest of the day (`kind` null). They fade as the curtains close and stop when they are shut. `level` is how
+ * loud (0 to 1). Called every so often; it only starts once the browser lets audio play (after the visitor's first click).
  */
-export function syncAmbience(wanted: boolean, level: number) {
-  if (wanted && !ambience) {
+export function syncAmbience(kind: AmbienceKind | null, level: number) {
+  if (ambience && ambience.kind !== kind) {
+    ambience.amb.stop() // the time of day has changed: the night gives way to the morning
+    ambience = null
+  }
+  if (kind && !ambience) {
     const a = audio()
     if (!a || a.state !== 'running') return
-    ambience = startNightAmbience(a)
+    ambience = { kind, amb: kind === 'night' ? startNightAmbience(a) : startMorningAmbience(a) }
   }
   if (!ambience) return
-  ambience.setLevel(wanted ? level : 0)
-  if (!wanted && level < 0.02) {
-    ambience.stop()
+  ambience.amb.setLevel(level)
+  if (level < 0.02) {
+    ambience.amb.stop()
     ambience = null
   }
 }
@@ -516,4 +604,46 @@ export function playStick() {
   o.connect(g).connect(a.destination)
   o.start(t)
   o.stop(t + 0.1)
+}
+
+/** A question block being bumped: a short, solid "thunk" of a block hit from below. */
+export function playBump() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const o = a.createOscillator()
+  o.type = 'square'
+  o.frequency.setValueAtTime(190, t)
+  o.frequency.exponentialRampToValueAtTime(70, t + 0.1)
+  const lp = a.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 600
+  const g = a.createGain()
+  g.gain.setValueAtTime(0.16, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.14)
+  o.connect(lp).connect(g).connect(a.destination)
+  o.start(t)
+  o.stop(t + 0.16)
+}
+
+/** A coin: two bright square-wave notes, the second held and fading (B5, then E6). */
+export function playCoin() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime + 0.06 // a beat after the bump
+  const note = (f: number, start: number, len: number, vol: number) => {
+    const o = a.createOscillator()
+    o.type = 'square'
+    o.frequency.value = f
+    const g = a.createGain()
+    g.gain.setValueAtTime(0, start)
+    g.gain.linearRampToValueAtTime(vol, start + 0.004)
+    g.gain.setValueAtTime(vol, start + len * 0.5)
+    g.gain.exponentialRampToValueAtTime(0.001, start + len)
+    o.connect(g).connect(a.destination)
+    o.start(start)
+    o.stop(start + len + 0.02)
+  }
+  note(987.77, t, 0.08, 0.07)
+  note(1318.51, t + 0.08, 0.4, 0.07)
 }

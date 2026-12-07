@@ -16,8 +16,8 @@ import Lights from './lighting/Lights'
 import type { CurtainState } from './room/curtainState'
 import Room from './room/Room'
 import StickyNotes from './room/StickyNotes'
+import QuestionBlockLight from './room/QuestionBlockLight'
 import { newLed, type LedState } from './room/ledState'
-import WallLed from './room/WallLed'
 import { FLOOR_Y, LAPTOP_X, PAUSE_DIST, SETUP_Z, WALL_X, WIN_W, WIN_Z } from './room/wallConst'
 import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
 import { FOV, engagedDistance } from './screenFit'
@@ -229,10 +229,10 @@ const putDown = (pick: RefObject<boolean>) => {
 
 function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick }: StageProps & { pick: RefObject<boolean> }) {
   const curtains = useRef<CurtainState>({ value: 1, target: 1 }) // the curtains start open
+  const led = useRef<LedState>(newLed()) // the question-block light follows the time of day
   const sprayView = useRef(0) // how far the view follows the sprayer to the right, 0 to 1
   const wet = useRef(0) // how wet the plants' leaves are after a spray, 0 to 1
   const windowLook = useRef(0) // how far the visitor has turned in the chair toward the window, 0 to 1 (the night sounds follow it)
-  const led = useRef<LedState>(newLed()) // the wall LED follows the time of day
   const gl = useThree((s) => s.gl)
   // the studio is filtered once; every reflective surface shares it
   const envTarget = useMemo(() => studioEnvironment(gl), [gl])
@@ -278,8 +278,8 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
       <Desk env={envTarget.texture} />
       <DeskProps env={envTarget.texture} wet={wet} />
       <SprayBottle env={envTarget.texture} wet={wet} view={sprayView} />
-      <WallLed env={envTarget.texture} state={led} />
       <StickyNotes />
+      <QuestionBlockLight state={led} />
       <Clock env={envTarget.texture} pick={pick} />
       <CoffeeCup env={envTarget.texture} />
       <EarbudsCase env={envTarget.texture} />

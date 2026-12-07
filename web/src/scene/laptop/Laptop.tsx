@@ -6,6 +6,7 @@ import { MM } from '../shared/units'
 import { slab } from '../shared/slab'
 import { BASE, BEZEL_DROP, FOOT, GAP, HINGE_Y, HINGE_Z, LID, SCREEN_Y, SCREEN_Z, SCREEN } from './dims'
 import { KB, KEY_H, TRACKPAD, grilleDots, keyboardLayout } from './keyboard'
+import { legendAtlas, legendGeometry } from './legends'
 import { brushedTexture, screenTexture } from './materials'
 
 /** What the opening animation drives. All are refs, so animating them never re-renders React. */
@@ -49,6 +50,20 @@ export default function Laptop({
 
   const keys = useMemo(() => keyboardLayout(), [])
   const dots = useMemo(() => grilleDots(), [])
+  // the letters on the keys: one mesh with one atlas texture
+  const legends = useMemo(() => {
+    const atlas = legendAtlas()
+    return {
+      atlas: atlas.texture,
+      geometry: legendGeometry(keys, atlas.cell, atlas.rows),
+      material: new THREE.MeshBasicMaterial({ map: atlas.texture, color: '#c4c8d0', transparent: true, depthWrite: false, toneMapped: false }),
+    }
+  }, [keys])
+  useEffect(() => () => {
+    legends.atlas.dispose()
+    legends.geometry.dispose()
+    legends.material.dispose()
+  }, [legends])
 
   // ---- geometry: built once, shared where parts repeat ----
   const geo = useMemo(() => {
@@ -173,6 +188,7 @@ export default function Laptop({
         <meshStandardMaterial ref={handles.well} color="#0b0c0d" roughness={0.8} emissive="#ffe3b8" emissiveIntensity={0} />
       </mesh>
       <instancedMesh ref={keysRef} name="Keycaps" args={[geo.key, mat.keys, keys.length]} frustumCulled={false} castShadow />
+      <mesh name="KeyLegends" geometry={legends.geometry} material={legends.material} renderOrder={2} />
 
       {/* trackpad: a glass pad in a thin groove */}
       <mesh name="TrackpadGroove" geometry={geo.groove} material={mat.groove} position={[0, DECK_Y - 0.1 * MM, TRACKPAD.z]} />

@@ -7,8 +7,8 @@ import { playCase, startMusic } from '../shared/sound'
 import { slab } from '../shared/slab'
 import { SETUP_Z } from '../room/wallConst'
 
-// A pair of wireless earbuds in a red silicone case, after the reference photos (design-references/closed.heic
-// and open.heic): a rounded-square case, hinged at the back, a chibi sticker on the lid, a black wire loop on a
+// A pair of wireless earbuds in a red silicone case, after the reference photos (closed and open,
+// plus a studio render of it open): a rounded-square case, hinged at the back, a chibi sticker on the lid, a black wire loop on a
 // red tab at the side; inside, a dark tray with a small oval button and two glossy black earbuds. Click the
 // case to open or close it, where it lies. About 56 mm wide (1 unit = 100 mm).
 // Local frame: the hinge is at the back (-z), the lid opens toward the wall.

@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { skyAt } from './sky'
 
-/** The wall LED light: it comes on by itself when it gets dark, and a click overrides that. */
+/** The wall light: it comes on by itself when it gets dark, and a click overrides that. */
 export interface LedState {
   /** The visitor's choice (true on, false off), or null to follow the time of day. */
   manual: boolean | null

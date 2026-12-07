@@ -6,7 +6,7 @@ import { canvas, seeded } from '../shared/canvas'
 import { useFrame } from '@react-three/fiber'
 import Curtains from './Curtains'
 import type { CurtainState } from './curtainState'
-import { syncAmbience } from '../shared/sound'
+import { syncAmbience, type AmbienceKind } from '../shared/sound'
 import { skyAt } from './sky'
 import { applySky, createSkyMaterial, tickSky } from './skyShader'
 import { CEILING, FLOOR_Y, FRONT_Z, LEFT_X, WALL_X, WALL_Z, WIN_BOTTOM, WIN_TOP, WIN_W, WIN_Z } from './wallConst'
@@ -37,6 +37,13 @@ function plasterBump(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.repeat.set(10, 6)
   return t
+}
+
+/** What can be heard outside at this moment: crickets at night, sparrows from first light until late morning, otherwise nothing. */
+function soundsOutside(date: Date): AmbienceKind | null {
+  const s = skyAt(date)
+  if (s.night > 0.5) return 'night'
+  return s.hour >= 4.5 && s.hour < 11 && s.sun > -0.15 ? 'morning' : null
 }
 
 /** Back wall (with the window opening), right wall, floor, the window with its frame, glass and sky, and the curtains. */
@@ -75,20 +82,21 @@ export default function Room({ env, curtains, windowLook }: { env: THREE.Texture
     const id = setInterval(() => applySky(stuff.sky, new Date()), 20000)
     return () => clearInterval(id)
   }, [stuff])
-  const night = useRef(false)
+  const outside = useRef<AmbienceKind | null>(null)
   const lastCheck = useRef(0)
   useFrame((state) => {
     tickSky(stuff.sky, state.clock.elapsedTime) // the stars twinkle and the clouds drift
-    // the night sounds: crickets and fireflies, only when you have turned toward the window, it is night and the curtains are open;
-    // how far you have turned and how far the curtains are open set the volume
+    // the sounds outside: crickets and fireflies at night, sparrows in the morning; only when you have turned toward the window and
+    // the curtains are open. How far you have turned and how far the curtains are open set the volume.
     const t = state.clock.elapsedTime
     if (t - lastCheck.current > 4) {
       lastCheck.current = t
-      night.current = skyAt(new Date()).night > 0.5
+      outside.current = soundsOutside(new Date())
     }
-    syncAmbience(night.current && curtains.current.target > 0.5 && windowLook.current > 0.1, curtains.current.value * windowLook.current)
+    const listening = curtains.current.target > 0.5 && windowLook.current > 0.1
+    syncAmbience(listening ? outside.current : null, curtains.current.value * windowLook.current)
   })
-  useEffect(() => () => syncAmbience(false, 0), [])
+  useEffect(() => () => syncAmbience(null, 0), [])
 
   useEffect(() => () => {
     stuff.sky.dispose() // the sky is a shader material
