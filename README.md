@@ -16,7 +16,7 @@ The site lives in [`web/`](web/).
 
 The desktop's wallpaper is a **holographic, JARVIS-inspired intelligence** floating in pure black (there is no gradient or image): real 3D geometry in its own Three.js scene, with concentric rings of arcs, fine tick scales, segmented and dashed rings, each turning on its own axis at its own speed, a wireframe and Fresnel-shell core with gyroscope rings and orbiting bodies, scanning highlights, data pulses and soft sweeping beams, and a restrained bloom. It is always behind the windows and the dock (it runs at about 30 frames a second while windows cover most of it, and at full rate when the desktop is empty). The view leans a very little toward the mouse, and clicking the core, where a click can reach it, energises it (click again to settle it). Its code loads when the desktop first appears and fades in over black; with reduced motion it shows one still frame. There is no text or other decoration on it.
 
-Dock apps: About, Resume, Terminal, Contact. (Projects live inside About.) A Settings icon at the end opens a menu with **Shut Down**: windows close, one small dialog thanks the visitor and counts down 5 seconds, the display goes dark, the camera eases back to the desk and the laptop's lid closes. The site is not reloaded: the laptop simply waits, closed, for a click, and opening it again starts at the title. (Without the 3D scene, it is a black screen for 2 seconds and then start-up replays.)
+Dock apps: About, Resume, Terminal, Contact. The **Resume** window shows your resume PDF in the window itself, with **Download** and **Open in new tab** buttons; the About page's "Looking for my resume? Click here to view it" opens it. (Projects live inside About.) A Settings icon at the end opens a menu with **Shut Down**: windows close, one small dialog thanks the visitor and counts down 5 seconds, the display goes dark, the camera eases back to the desk and the laptop's lid closes. The site is not reloaded: the laptop simply waits, closed, for a click, and opening it again starts at the title. (Without the 3D scene, it is a black screen for 2 seconds and then start-up replays.)
 
 Windows narrower than 900 px (phones) skip the embedded display: the portfolio is full screen, as a plain overlay.
 
@@ -65,7 +65,8 @@ The question block also has a page of its own: `http://localhost:5173/question-b
 | What | File |
 |------|------|
 | Name, role, email, GitHub/LinkedIn, form endpoint | `web/src/config/profile.ts` |
-| About page text, resume link, skills, story | `web/src/config/about.ts` |
+| About page text, skills, story, and which PDF is the resume (`resumeUrl`) | `web/src/config/about.ts` |
+| The resume PDF itself (replace the file, keep the name or change `resumeUrl`) | `web/public/Vinay_Kumar_Pulipyata.pdf` |
 | Dock apps (names, order, window sizes, icons) | `web/src/desktop/apps.ts` |
 | Boot-screen steps | `web/src/boot/loading.ts` (the list); the scene and the app report each step when it is really done |
 | Dock icon images | `web/public/icons/` (see `README.txt` there) |
@@ -126,7 +127,6 @@ Done: boot, the walk-in, the room and desk, title, laptop-open scene, the deskto
 
 Not done yet:
 - Spotlight search (name + role card, app search)
-- Resume content (placeholder)
 - Plain, fast "simple version" fallback for crawlers and slow devices
 - Deployment and domain
 - The 3D scene has not been checked on phones or on real graphics hardware beyond the author's machine; it was built and tested without a GPU in the environment, so expect to tweak lighting and sizes. The Tumbler in particular (proportions, light levels, the lid and seat fit), the phone scan and the see-through display were written and type-checked but not looked at in this environment

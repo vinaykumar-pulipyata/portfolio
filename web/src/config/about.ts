@@ -105,8 +105,8 @@ export const about = {
     ] as string[],
     closing: "And there's still a lot more to explore.",
   },
-  /** URL of a downloadable resume (e.g. '/resume.pdf' placed in web/public). Empty = open the Resume window instead. */
-  resumeUrl: '', // [TBD]
+  /** The resume PDF (in web/public): shown in the Resume window, which also offers it as a download. Empty = the window says it is not available. */
+  resumeUrl: '/Vinay_Kumar_Pulipyata.pdf',
   /** Work history, most recent first. */
   experience: [
     {
