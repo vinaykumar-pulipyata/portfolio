@@ -9,6 +9,7 @@ import Desk from './desk/Desk'
 import DeskProps from './desk/DeskProps'
 import ContactBlobs from './desk/ContactBlobs'
 import EarbudsCase from './desk/EarbudsCase'
+import PirateShipDisplay from './desk/pirate/PirateShipDisplay'
 import GamingChair from './desk/GamingChair'
 import Laptop, { type LaptopHandles } from './laptop/Laptop'
 import { OPEN_ANGLE, screenPose } from './laptop/dims'
@@ -227,7 +228,7 @@ const putDown = (pick: RefObject<boolean>) => {
   pick.current = false
 }
 
-function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick }: StageProps & { pick: RefObject<boolean> }) {
+function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart, pick, pearl }: StageProps & { pick: RefObject<boolean>; pearl: RefObject<boolean> }) {
   const curtains = useRef<CurtainState>({ value: 1, target: 1 }) // the curtains start open
   const led = useRef<LedState>(newLed()) // the question-block light follows the time of day
   const sprayView = useRef(0) // how far the view follows the sprayer to the right, 0 to 1
@@ -267,8 +268,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
   useEffect(() => {
     if (!opening) return
     putDown(pick)
+    putDown(pearl)
     document.body.style.cursor = ''
-  }, [opening, pick])
+  }, [opening, pick, pearl])
 
   return (
     <>
@@ -283,6 +285,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
       <Clock env={envTarget.texture} pick={pick} />
       <CoffeeCup env={envTarget.texture} />
       <EarbudsCase env={envTarget.texture} />
+      {/* the pirate-ship wave toy, right of the laptop */}
+      <PirateShipDisplay env={envTarget.texture} held={pearl} rest={[2.0, 0, -2.3]} restScale={0.18} restYaw={0.08} />
+      <ContactBlobs blobs={[{ x: 2.0, y: 0.012, z: -2.3, w: 1.4, d: 0.85, opacity: 0.55 }]} />
       <group position={[LAPTOP_X, 0, SETUP_Z]}>
         <Laptop handles={handles} env={envTarget.texture} startable={arrived && !opening} hover={hover} onStart={onStart} />
       </group>
@@ -294,6 +299,7 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, startE
 }
 
 export default function Scene({ opening, walking, arrived, onWalked, onOpened, embedded, startEngaged, onStart }: StageProps) {
+  const pearl = useRef(false) // whether the Black Pearl is brought to the middle of the view
   const pick = useRef(false) // whether the clock is picked up; shared by the clock and the canvas
   return (
     <>
@@ -301,7 +307,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
       className="scene"
       shadows="percentage"
       camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
-      onPointerMissed={() => putDown(pick)} // a click on empty space puts the clock down
+      onPointerMissed={() => { putDown(pick); putDown(pearl) }} // a click on empty space puts the clock and the ship down
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
@@ -311,7 +317,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
     >
       <color attach="background" args={['#0a0c0b']} />
       <fog attach="fog" args={['#0a0c0b', 60, 140]} />
-      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} onStart={onStart} pick={pick} />
+      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} startEngaged={startEngaged} onStart={onStart} pick={pick} pearl={pearl} />
     </Canvas>
     <div className="scene-vignette" aria-hidden="true" />
     </>

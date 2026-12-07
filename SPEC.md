@@ -35,6 +35,7 @@ Built in code, lit by the visitor's real local time. Left to right, roughly:
 | Coffee mug on a coaster | Click: lifts to you, a sip (sound, the level drops), returns; steam rises |
 | Snake plant, succulent | Glisten when sprayed |
 | Plant sprayer (wall hook) | Click: flies off the hook, waters the snake plant twice, then the succulent twice (hiss each time), flies back |
+| Pirate-ship wave toy "Black Pearl" (right of the laptop) | A galleon rides a swell of blue gel in a glass case on a walnut base with a brass plaque; bubbles, condensation, caustics; the ship's pitch/roll/heave follow the waves; click: it floats to the middle of the view (swell surges, water rush); click again, Esc or click empty space puts it back |
 | Sticky notes (grid of ten) | Click one to peel it off; when all are gone a new set goes up |
 | Question-block light (wall) | Pixel-art block; comes on by itself at dusk; click: bump, chime, switch |
 

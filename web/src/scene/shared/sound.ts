@@ -647,3 +647,109 @@ export function playCoin() {
   note(987.77, t, 0.08, 0.07)
   note(1318.51, t + 0.08, 0.4, 0.07)
 }
+
+/** A swell of water in a glass case: a low, soft rush that rises and falls, with a little gurgle in it. */
+export function playSwell() {
+  const a = audio()
+  if (!a) return
+  const t = a.currentTime
+  const len = Math.floor(a.sampleRate * 1.6)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+  const src = a.createBufferSource()
+  src.buffer = buf
+  const lp = a.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.setValueAtTime(300, t)
+  lp.frequency.exponentialRampToValueAtTime(1500, t + 0.6)
+  lp.frequency.exponentialRampToValueAtTime(260, t + 1.6)
+  lp.Q.value = 1.4
+  const g = a.createGain()
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(0.2, t + 0.5)
+  g.gain.linearRampToValueAtTime(0, t + 1.6)
+  src.connect(lp).connect(g).connect(a.destination)
+  src.start(t)
+  for (const [f, at] of [[420, 0.25], [520, 0.55], [380, 0.85]] as const) {
+    const o = a.createOscillator()
+    o.type = 'sine'
+    o.frequency.setValueAtTime(f, t + at)
+    o.frequency.exponentialRampToValueAtTime(f * 1.8, t + at + 0.09)
+    const og = a.createGain()
+    og.gain.setValueAtTime(0, t + at)
+    og.gain.linearRampToValueAtTime(0.05, t + at + 0.02)
+    og.gain.exponentialRampToValueAtTime(0.0005, t + at + 0.12)
+    o.connect(og).connect(a.destination)
+    o.start(t + at)
+    o.stop(t + at + 0.14)
+  }
+}
+
+/**
+ * The sea, as a loop: a deep wash of surf that swells and drains every few seconds, with a thin hiss of foam on top.
+ * Returns a function that fades it out.
+ */
+export function startOcean(): () => void {
+  const a = audio()
+  if (!a) return () => {}
+  const len = Math.floor(a.sampleRate * 6)
+  const buf = a.createBuffer(1, len, a.sampleRate)
+  const d = buf.getChannelData(0)
+  let b0 = 0
+  let b1 = 0
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1
+    b0 = 0.997 * b0 + w * 0.05 // brown-ish noise: the low rumble
+    b1 = 0.9 * b1 + w * 0.1
+    d[i] = b0 * 3 + b1 * 0.6
+  }
+  const fade = Math.floor(a.sampleRate * 0.4) // cross-fade the ends so the loop has no seam
+  for (let i = 0; i < fade; i++) {
+    const k = i / fade
+    d[i] = d[i] * k + d[len - fade + i] * (1 - k)
+  }
+  const master = a.createGain()
+  master.gain.setValueAtTime(0, a.currentTime)
+  master.gain.linearRampToValueAtTime(0.025, a.currentTime + 1.2)
+  master.connect(a.destination)
+
+  const layer = (freq: number, q: number, level: number, rate: number, depth: number, offset: number) => {
+    const src = a.createBufferSource()
+    src.buffer = buf
+    src.loop = true
+    src.loopEnd = (len - fade) / a.sampleRate
+    src.playbackRate.value = 1
+    const lp = a.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = freq
+    lp.Q.value = q
+    const g = a.createGain()
+    g.gain.value = level
+    // a slow swell: the wave builds, breaks and drains
+    const lfo = a.createOscillator()
+    lfo.frequency.value = rate
+    const amt = a.createGain()
+    amt.gain.value = level * depth
+    lfo.connect(amt).connect(g.gain)
+    const lfoF = a.createGain() // the surf also brightens as it breaks
+    lfoF.gain.value = freq * 0.5
+    lfo.connect(lfoF).connect(lp.frequency)
+    src.connect(lp).connect(g).connect(master)
+    src.start(a.currentTime, offset)
+    lfo.start()
+    return [src, lfo] as const
+  }
+  const nodes = [...layer(600, 0.7, 0.55, 0.13, 0.9, 0), ...layer(1400, 0.4, 0.07, 0.17, 1.0, 2.1), ...layer(380, 0.6, 0.5, 0.09, 0.8, 3.7)]
+
+  return () => {
+    const t = a.currentTime
+    master.gain.cancelScheduledValues(t)
+    master.gain.setValueAtTime(master.gain.value, t)
+    master.gain.linearRampToValueAtTime(0, t + 0.8)
+    setTimeout(() => {
+      nodes.forEach((n) => n.stop())
+      master.disconnect()
+    }, 1000)
+  }
+}
