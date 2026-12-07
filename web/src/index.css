@@ -27,13 +27,14 @@ body {
 .scene-vignette {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 6;
   pointer-events: none;
   /* a faint darkening toward the corners, like a real lens */
   background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.32) 100%);
 }
 .scene {
   position: fixed !important;
+  z-index: 5; /* above the laptop's page while that is only on show (see LaptopFrame.css), below it when it is in use */
   inset: 0;
   width: 100%;
   height: 100%;

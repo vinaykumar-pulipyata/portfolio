@@ -27,6 +27,15 @@ export default function LaptopFrame({ embedded, visible, interactive, children }
     return () => cancelAnimationFrame(raf)
   }, [embedded])
 
+  // while it only shows (the camera at the desk), the page goes behind the picture and the 3D screen becomes a window onto it
+  const behind = embedded && !!rect && visible && !interactive
+  useEffect(() => {
+    screenQuad.hole = behind
+    return () => {
+      screenQuad.hole = false
+    }
+  }, [behind])
+
   if (!embedded || !rect) return <div className={`full-ui${visible ? '' : ' full-ui--hidden'}`}>{children}</div>
   return (
     <div

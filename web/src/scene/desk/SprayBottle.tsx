@@ -3,20 +3,22 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { lathe } from '../shared/lathe'
 import { playSpray } from '../shared/sound'
+import { SETUP_Z } from '../room/wallConst'
+import { SNAKE_AT, SUCC_AT } from './layout'
 
 // A plant sprayer that hangs on the wall behind the plants. Click it: it lifts off its hook, floats over to the snake
 // plant and mists it twice, floats over to the small succulent and mists that twice, then flies back to its hook.
 // Each squeeze has a hiss; the leaves then glisten for a while (`wet`, shared with the plants). About 17 cm tall.
-const PIVOT = new THREE.Vector3(4.65, 3.2, -2.64) // the hook's tip, on the back wall (z = -3) above the desk's right end
+const PIVOT = new THREE.Vector3(3.65, 4.6, -2.64) // the hook's tip, on the back wall (z = -3), high and left of the plants so the sprayer is in plain view
 const LOOP_TOP = 1.95 // the cord loop on the bottle's neck reaches this high (local), so it hangs by the hook
 const R = 0.3
 const NOZZLE = new THREE.Vector3(0, 1.7, 0.56) // local to the bottle, where the mist leaves
-const SNAKE = new THREE.Vector3(3.7, 1.2, -2.1) // the middle of the snake plant's leaves
-const SUCC = new THREE.Vector3(3.2, 0.7, -0.9) // the succulent
+const SNAKE = new THREE.Vector3(SNAKE_AT[0], 1.2, SNAKE_AT[2] + SETUP_Z) // the middle of the snake plant's leaves
+const SUCC = new THREE.Vector3(SUCC_AT[0], 0.7, SUCC_AT[2] + SETUP_Z) // the succulent
 // where the nozzle floats while it sprays each plant: always on their right, above them, facing left; the bottle stays nearly upright
 const SPRAY_PITCH = 0.3 // radians the nozzle points down while spraying
-const HOVER_SNAKE = new THREE.Vector3(4.15, 2.1, -1.55)
-const HOVER_SUCC = new THREE.Vector3(4.2, 1.5, -0.2)
+const HOVER_SNAKE = SNAKE.clone().add(new THREE.Vector3(0.5, 0.9, 0.55)) // measured from each plant, so the sprayer follows them if they move
+const HOVER_SUCC = SUCC.clone().add(new THREE.Vector3(0.6, 0.8, 0.6))
 // the timeline, in seconds: fly out, spray the snake plant twice, move on, spray the succulent twice, fly home
 const FLY_OUT = 0.9
 const MOVE = [2.5, 3.3] as const
@@ -94,14 +96,14 @@ function makeStuff(env: THREE.Texture) {
 }
 type Stuff = ReturnType<typeof makeStuff>
 
-const V = { nozzle: new THREE.Vector3(), dir: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler() }
+const V = { nozzle: new THREE.Vector3(), aim: new THREE.Vector3(), dir: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler() }
 
 /** Throw a puff of mist from the nozzle, toward the plants, with some spread; recycles the oldest slot. */
-function emit(s: Stuff, slot: number, origin: THREE.Vector3, dir: THREE.Vector3) {
+function emit(s: Stuff, slot: number, origin: THREE.Vector3, dir: THREE.Vector3, reach: number) {
   const pos = s.mistGeo.attributes.position as THREE.BufferAttribute
   const age = s.mistGeo.attributes.aAge as THREE.BufferAttribute
   const size = s.mistGeo.attributes.aSize as THREE.BufferAttribute
-  const speed = 5.8 + Math.random() * 1.6 // it has to carry about two and a half units to the plants
+  const speed = reach * 2.6 * (0.92 + Math.random() * 0.16) // the drag stops the mist about `reach` away, which is the plant
   pos.setXYZ(slot, origin.x, origin.y, origin.z)
   s.vel[slot * 3] = (dir.x + (Math.random() - 0.5) * 0.28) * speed
   s.vel[slot * 3 + 1] = (dir.y + (Math.random() - 0.5) * 0.28) * speed
@@ -233,10 +235,13 @@ export default function SprayBottle({ env, wet, view }: { env: THREE.Texture; we
     if (now < r.emitUntil && nozzle.current) {
       g.updateWorldMatrix(true, true)
       nozzle.current.getWorldPosition(V.nozzle)
-      V.dir.copy(r.aim).sub(V.nozzle).normalize()
-      V.dir.y += 0.08 // aim a touch high, the mist sinks on the way
+      V.aim.copy(r.aim)
+      V.aim.y += 0.22 // aim a touch high: the mist sinks on the way
+      V.dir.copy(V.aim).sub(V.nozzle)
+      const reach = r.aim.distanceTo(V.nozzle)
+      V.dir.normalize()
       for (let k = 0; k < Math.ceil(dt * 360); k++) {
-        emit(stuff, r.slot, V.nozzle, V.dir)
+        emit(stuff, r.slot, V.nozzle, V.dir, reach)
         r.slot = (r.slot + 1) % MIST_N
       }
     }

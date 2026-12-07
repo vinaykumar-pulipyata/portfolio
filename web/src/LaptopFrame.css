@@ -14,6 +14,10 @@
 .laptop-ui--still * {
   pointer-events: none !important;
 }
+/* and it sits behind the 3D picture, which has a window cut where the screen is: held objects then cover it */
+.laptop-ui--still {
+  z-index: 4;
+}
 .laptop-ui--hidden {
   opacity: 0;
   pointer-events: none;
