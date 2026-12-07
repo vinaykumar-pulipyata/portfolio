@@ -8,6 +8,7 @@
 # Web (Vite)
 web/node_modules/
 web/dist/
+web/dist-test/
 web/*.local
 
 # Third-party reference screenshot, kept locally only
@@ -19,3 +20,6 @@ design-references/About.png
 .claude/agents/
 .taste-skill/
 skills-lock.json
+
+# Design reference photos, kept locally only
+design references/

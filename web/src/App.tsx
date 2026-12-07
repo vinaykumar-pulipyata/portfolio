@@ -5,6 +5,7 @@ import { iconUrls, preloadImages } from './boot/preload'
 import TitleScreen from './title/TitleScreen'
 import Desktop from './desktop/Desktop'
 import StartHint from './scene/ui/StartHint'
+import WatchViewOptions from './watch/WatchViewOptions'
 import LaptopFrame from './LaptopFrame'
 import { useEmbedded } from './useScreen'
 import { screenRect } from './scene/screenFit'
@@ -165,6 +166,7 @@ export default function App() {
         </SceneBoundary>
       )}
 
+      <WatchViewOptions />
       {stage === 'boot' && <BootScreen onComplete={afterBoot} />}
       {(stage === 'closed' || stage === 'away') && <StartHint onStart={start} away={stage === 'away'} />}
       {/* the title and the desktop live on the laptop's screen; the desktop stays mounted while you are away, so its windows are kept */}

@@ -1,0 +1,62 @@
+/* the two view buttons, top right, while the Seiko is in your hands */
+.wview {
+  position: fixed;
+  top: clamp(14px, 3vh, 28px);
+  right: clamp(14px, 2.4vw, 32px);
+  z-index: 30;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  animation: wview-in 0.4s 0.2s ease-out both;
+}
+@keyframes wview-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.wview__buttons {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid rgba(241, 237, 226, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 28, 24, 0.62);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.wview__btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(241, 237, 226, 0.82);
+  font: 500 14px/1 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.wview__btn:hover {
+  background: rgba(241, 237, 226, 0.1);
+  color: #fff;
+}
+.wview__btn--on {
+  border-color: rgba(120, 214, 255, 0.7);
+  background: rgba(79, 216, 255, 0.16);
+  color: #fff;
+}
+.wview__hint {
+  margin: 0;
+  font: 400 12px/1.4 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.03em;
+  color: rgba(241, 237, 226, 0.7);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wview {
+    animation: none;
+  }
+  .wview__btn {
+    transition: none;
+  }
+}
