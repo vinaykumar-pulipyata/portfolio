@@ -2,36 +2,24 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { playPeel, playStick } from '../shared/sound'
-import { canvas, seeded } from '../shared/canvas'
+import { canvas } from '../shared/canvas'
 import { WALL_Z } from './wallConst'
 
-// Sticky notes on the wall above the desk, in neat rows: a different colour each, all level, a slightly curled bottom edge,
-// and a short handwritten line each. Which lines are used changes from day to day (seeded by the date).
-const LINES = [
-  'Ship it.',
-  'Call mom',
-  'Buy coffee',
-  'Refactor later',
-  'Stay curious',
-  'Drink water',
-  'Idea: dark mode',
-  'TODO: sleep',
-  'Review PR #42',
-  'Back up!!',
-  'Walk 10 min',
-  'Read more',
-  'Fix flaky test',
-  'Learn Rust?',
-  'Thank you :)',
-  'Be kind',
-  'Deploy Fri? no.',
-  'Water the plants',
-]
+// Sticky notes on the wall above the desk, in a neat grid of two rows of five, all level and the same size: a guide to the room. Each says what to
+// click and what happens, a different colour each, with a slightly curled bottom edge. They run left to right in the order of the things on the
+// desk (each column is an upper note and the one under it). Peel them off if you like; a fresh set goes up when the wall is bare.
 const COLORS = ['#ffe66d', '#ff9ecd', '#9ef0c8', '#8fd3ff', '#ffb067', '#cdb4ff', '#d9f77d', '#ff8f8f', '#fff2a8']
 const HAND = '"Bradley Hand", "Segoe Script", "Comic Sans MS", "Marker Felt", cursive'
 
-// where each note goes: a neat grid of two rows of five, all the same size, in line, above the laptop and the plants
-const SPOTS: { x: number; y: number; size: number }[] = [3.95, 2.95].flatMap((y) => [-2.4, -1.2, 0, 1.2, 2.4].map((x) => ({ x, y, size: 0.84 })))
+const COLUMNS = [-2.4, -1.2, 0, 1.2, 2.4]
+const GUIDE: [string, string][] = [
+  ['Phone: click to scan a finger', 'Clock: click to pick it up'],
+  ['Seiko: click, then 3D or exploded', 'Earbuds case: click for music'],
+  ['Laptop: click to open it', 'Curtains: click or C. Lamp: click'],
+  ['Black Pearl: click, hear the sea', 'Batmobile: click to wake it'],
+  ['Sprayer: click to water the plants', 'Mug: click for a sip'],
+]
+const SPOTS: { x: number; y: number; size: number; line: string }[] = [3.95, 2.95].flatMap((y, row) => COLUMNS.map((x, c) => ({ x, y, size: 0.84, line: GUIDE[c][row] })))
 
 /** One note's face: a colour with a soft shading toward the bottom, a lighter sticky strip at the top, and the text. */
 function noteTexture(color: string, text: string): THREE.CanvasTexture {
@@ -53,19 +41,24 @@ function noteTexture(color: string, text: string): THREE.CanvasTexture {
   ctx.fillStyle = '#26262b'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `600 27px ${HAND}`
-  const words = text.split(' ')
-  const lines: string[] = []
-  let cur = ''
-  for (const w of words) {
-    const next = cur ? `${cur} ${w}` : w
-    if (ctx.measureText(next).width > S - 28 && cur) {
-      lines.push(cur)
-      cur = w
-    } else cur = next
+  // the largest writing that fits in four lines
+  let size = 27
+  let lines: string[] = []
+  for (; size >= 17; size--) {
+    ctx.font = `600 ${size}px ${HAND}`
+    lines = []
+    let cur = ''
+    for (const w of text.split(' ')) {
+      const next = cur ? `${cur} ${w}` : w
+      if (ctx.measureText(next).width > S - 24 && cur) {
+        lines.push(cur)
+        cur = w
+      } else cur = next
+    }
+    lines.push(cur)
+    if (lines.length <= 4) break
   }
-  lines.push(cur)
-  const lh = 32
+  const lh = size * 1.2
   const y0 = S / 2 + 8 - ((lines.length - 1) * lh) / 2
   ctx.save()
   ctx.translate(S / 2, y0)
@@ -77,12 +70,8 @@ function noteTexture(color: string, text: string): THREE.CanvasTexture {
   return t
 }
 
-/** Build today's notes: geometry, textures and materials (a plain function, so the date it reads is not part of rendering). */
+/** Build the set of notes: geometry, textures and materials. The words are always the same, in the same places; each new set shifts the colours. */
 function makeNotes(round: number) {
-  const day = Math.floor(Date.now() / 86400000) // a different pick each day
-  const rand = seeded(day * 7919 + 13 + round * 104729) // and a different one each time the wall is cleared
-  const lines = [...LINES].sort(() => rand() - 0.5)
-  const colors = [...COLORS].sort(() => rand() - 0.5)
   return SPOTS.map((s, i) => {
     const geo = new THREE.PlaneGeometry(s.size, s.size, 6, 6)
     const pos = geo.attributes.position
@@ -91,7 +80,7 @@ function makeNotes(round: number) {
       pos.setZ(v, 0.04 * t * t) // the bottom edge curls a little away from the wall
     }
     geo.computeVertexNormals()
-    const tex = noteTexture(colors[i % colors.length], lines[i % lines.length])
+    const tex = noteTexture(COLORS[(i + round * 3) % COLORS.length], s.line)
     return {
       geo,
       tex,

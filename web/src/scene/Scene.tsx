@@ -10,6 +10,8 @@ import DeskProps from './desk/DeskProps'
 import ContactBlobs from './desk/ContactBlobs'
 import EarbudsCase from './desk/EarbudsCase'
 import { phoneSays } from './phoneSays'
+import DeskWatch from '../watch/DeskWatch'
+import { STAND_SHADOW } from '../watch/deskPlacement'
 import Batmobile from './desk/batmobile/Batmobile'
 import { REST as TUMBLER_REST } from './desk/batmobile/config'
 import PirateShipDisplay from './desk/pirate/PirateShipDisplay'
@@ -262,7 +264,7 @@ const putDown = (pick: RefObject<boolean>) => {
   pick.current = false
 }
 
-function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closing, onStart, pick, pearl, tumbler, phone }: StageProps & { pick: RefObject<boolean>; pearl: RefObject<boolean>; tumbler: RefObject<boolean>; phone: RefObject<boolean> }) {
+function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closing, onStart, pick, pearl, tumbler, phone, watchHeld }: StageProps & { pick: RefObject<boolean>; pearl: RefObject<boolean>; tumbler: RefObject<boolean>; phone: RefObject<boolean>; watchHeld: RefObject<boolean> }) {
   const curtains = useRef<CurtainState>({ value: 1, target: 1 }) // the curtains start open
   const led = useRef<LedState>(newLed()) // the question-block light follows the time of day
   const sprayView = useRef(0) // how far the view follows the sprayer to the right, 0 to 1
@@ -290,7 +292,7 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
 
   // the start hint steps aside while something is brought to the middle of the view
   useFrame(() => {
-    phoneSays.setCentered(pearl.current || tumbler.current || pick.current || phone.current)
+    phoneSays.setCentered(pearl.current || tumbler.current || pick.current || phone.current || watchHeld.current)
   })
 
   const handles: LaptopHandles = {
@@ -310,8 +312,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
     putDown(pearl)
     putDown(tumbler)
     putDown(phone)
+    putDown(watchHeld)
     document.body.style.cursor = ''
-  }, [opening, pick, pearl, tumbler, phone])
+  }, [opening, pick, pearl, tumbler, phone, watchHeld])
 
   return (
     <>
@@ -319,13 +322,16 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
       <Lights glow={glow} curtains={curtains} led={led} />
       <Room env={envTarget.texture} curtains={curtains} windowLook={windowLook} />
       <Desk env={envTarget.texture} />
-      <DeskProps env={envTarget.texture} wet={wet} phone={phone} others={[pearl, tumbler, pick]} />
+      <DeskProps env={envTarget.texture} wet={wet} phone={phone} others={[pearl, tumbler, pick, watchHeld]} />
       <SprayBottle env={envTarget.texture} wet={wet} view={sprayView} />
       <StickyNotes />
       <QuestionBlockLight state={led} />
       <Clock env={envTarget.texture} pick={pick} />
       <CoffeeCup env={envTarget.texture} />
       <EarbudsCase env={envTarget.texture} />
+      {/* the Seiko on its stand behind the earbuds: it keeps real time; a click brings it to the middle of the view (3D view or exploded view) */}
+      <DeskWatch env={envTarget.texture} held={watchHeld} rivals={[pearl, tumbler, pick, phone]} />
+      <ContactBlobs blobs={[{ x: STAND_SHADOW.x, y: 0.012, z: STAND_SHADOW.z, w: STAND_SHADOW.w, d: STAND_SHADOW.d, opacity: 0.6, yaw: STAND_SHADOW.yaw }]} />
       {/* the pirate-ship wave toy, right of the laptop */}
       <PirateShipDisplay env={envTarget.texture} held={pearl} rest={[2.0, 0, -2.3]} restScale={0.18} restYaw={0.08} />
       <ContactBlobs blobs={[{ x: 2.0, y: 0.012, z: -2.3, w: 1.4, d: 0.85, opacity: 0.55 }]} />
@@ -346,6 +352,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
   const pearl = useRef(false) // whether the Black Pearl is brought to the middle of the view
   const tumbler = useRef(false) // whether the Tumbler is brought to the middle of the view
   const phone = useRef(false) // whether the phone is lifted off its stand and held up to scan
+  const watchHeld = useRef(false) // whether the Seiko is brought to the middle of the view and taken apart
   const pick = useRef(false) // whether the clock is picked up; shared by the clock and the canvas
   return (
     <>
@@ -353,7 +360,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
       className="scene"
       shadows="percentage"
       camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
-      onPointerMissed={() => { putDown(pick); putDown(pearl); putDown(tumbler); putDown(phone) }} // a click on empty space puts the clock, the ship, the Tumbler and the phone down
+      onPointerMissed={() => { putDown(pick); putDown(pearl); putDown(tumbler); putDown(phone); putDown(watchHeld) }} // a click on empty space puts the clock, the ship, the Tumbler and the phone down
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
@@ -363,7 +370,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
     >
       <color attach="background" args={['#0a0c0b']} />
       <fog attach="fog" args={['#0a0c0b', 60, 140]} />
-      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} closing={closing} onStart={onStart} pick={pick} pearl={pearl} tumbler={tumbler} phone={phone} />
+      <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} closing={closing} onStart={onStart} pick={pick} pearl={pearl} tumbler={tumbler} phone={phone} watchHeld={watchHeld} />
     </Canvas>
     <div className="scene-vignette" aria-hidden="true" />
     </>
