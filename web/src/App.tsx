@@ -8,16 +8,24 @@ import StartHint from './scene/ui/StartHint'
 import WatchViewOptions from './watch/WatchViewOptions'
 import LaptopFrame from './LaptopFrame'
 import { useEmbedded } from './useScreen'
-import { screenRect } from './scene/screenFit'
+import { canEmbed as canEmbedAt, screenRect } from './scene/screenFit'
 
 // Three.js is large, so it is fetched as its own chunk. The fetch starts the moment the page loads and
 // is one of the real steps the boot screen waits for, together with the desk's icons.
 const loadScene = () => import('./scene/Scene')
 const Scene = lazy(loadScene)
-loadScene().then(
-  () => markDone('three'),
-  () => markFailed('three'),
-)
+
+// A window too small for the laptop's screen (a phone, a portrait tablet) shows the portfolio full screen, so the 3D room would only
+// cost download, GPU time and battery. It is decided once, when the page loads: such a window never fetches or builds the scene, skips
+// the boot screen (its steps are the scene's) and goes straight to the title. This is the same path as when the scene cannot start.
+// If the window later grows (a rotation to landscape, a bigger window) the page stays full screen; a reload brings the room back.
+const NO_SCENE = !canEmbedAt(window.innerWidth, window.innerHeight)
+if (!NO_SCENE) {
+  loadScene().then(
+    () => markDone('three'),
+    () => markFailed('three'),
+  )
+}
 preloadImages(iconUrls()).then(
   () => markDone('icons'),
   () => markFailed('icons'),
@@ -54,9 +62,9 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 }
 
 export default function App() {
-  const [stage, setStage] = useState<Stage>('boot')
+  const [stage, setStage] = useState<Stage>(NO_SCENE ? 'title' : 'boot')
   const [titleGone, setTitleGone] = useState(false)
-  const [sceneGone, setSceneGone] = useState(false)
+  const [sceneGone, setSceneGone] = useState(NO_SCENE)
   const [entered, setEntered] = useState(false) // the desktop has been reached at least once (it stays mounted from then on, so its windows are kept)
   const [hint, setHint] = useState(false)
   const [cycle, setCycle] = useState(0) // bumping this remounts everything with fresh state (only used when there is no 3D scene)
@@ -134,7 +142,7 @@ export default function App() {
         setEntered(false)
         setHint(false)
         if (sceneGone) {
-          setStage('boot')
+          setStage(NO_SCENE ? 'title' : 'boot') // with no room there is nothing to boot
           setCycle((c) => c + 1)
         } else setStage('closed')
       },

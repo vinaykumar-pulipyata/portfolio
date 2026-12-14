@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { DESIGN } from './scene/screenFit'
-import { quadToMatrix3d, screenQuad } from './scene/screenQuad'
+import { quadToMatrix3d, screenQuad } from './scene/screenQuadStore'
 import { useScreenRect } from './useScreen'
 import { ViewportContext } from './desktop/ViewportContext'
 import './LaptopFrame.css'
@@ -19,6 +19,7 @@ export default function LaptopFrame({ embedded, visible, interactive, children }
     if (!embedded) return
     let raf = 0
     let last = ''
+    const frame = box.current
     const follow = () => {
       raf = requestAnimationFrame(follow)
       const el = box.current
@@ -31,7 +32,12 @@ export default function LaptopFrame({ embedded, visible, interactive, children }
       }
     }
     follow()
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      // The same <div> carries the full-screen page when the window gets too small for the laptop's screen. The transform above is written
+      // by hand (React does not know it), so without this the full-screen page keeps the last warp onto the laptop's screen.
+      if (frame) frame.style.transform = ''
+    }
   }, [embedded])
 
   // while it only shows (the camera at the desk), the page goes behind the picture and the 3D screen becomes a window onto it
