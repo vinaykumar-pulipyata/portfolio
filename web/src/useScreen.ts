@@ -12,8 +12,11 @@ export function useWindowSize() {
   return size
 }
 
-/** Whether the portfolio goes inside the laptop's screen (a big enough window) or full screen (a phone). */
-export const useEmbedded = () => canEmbed(useWindowSize().w)
+/** Whether the portfolio goes inside the laptop's screen (a big enough window) or full screen (a phone, or a window too short to read the screen in). */
+export function useEmbedded() {
+  const { w, h } = useWindowSize()
+  return canEmbed(w, h)
+}
 
 /** The laptop screen's rectangle in the window, in pixels (null when the portfolio is full screen). */
 export function useScreenRect(embedded: boolean) {

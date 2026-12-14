@@ -157,7 +157,7 @@ test('the portfolio loads, boots, shows the 3D room and reaches the closed lapto
     seen.webgl = facts.webgl
     seen.boot = facts.boot
 
-    expect(facts.title).toBe('Vinay Kumar Pulipyata')
+    expect(facts.title).toBe('Vinay Kumar Pulipyata | Portfolio') // index.html's <title> (it had no suffix before the meta tags were added)
     expect(facts.canvas.count, 'exactly one canvas in .scene').toBe(1)
     expect(facts.webgl, `the scene canvas has no WebGL 2 context in ${browserName}`).toMatchObject({ webgl2: true })
     expect(facts.canvas.cssWidth).toBeGreaterThan(0)

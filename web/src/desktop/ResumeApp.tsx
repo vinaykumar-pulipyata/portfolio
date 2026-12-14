@@ -18,7 +18,9 @@ export default function ResumeApp() {
   return (
     <div className="resume">
       <div className="resume__bar">
-        <span className="resume__name">{file}</span>
+        <span className="resume__name" title={file}>
+          {file}
+        </span>
         <div className="resume__actions">
           <a className="resume__btn" href={url} target="_blank" rel="noreferrer">
             Open in new tab

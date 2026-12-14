@@ -45,7 +45,7 @@ export default function Dock({
   return (
     <nav className="dock" aria-label="Dock">
       {apps.map((a) => (
-        <button key={a.id} className="dock__item" onClick={() => onOpen(a.id)} aria-label={a.name}>
+        <button key={a.id} className="dock__item" data-app={a.id} onClick={() => onOpen(a.id)} aria-label={a.name}>
           <DockIcon app={a} />
           <span className="dock__tip">{a.name}</span>
           {running.has(a.id) && <span className="dock__dot" />}

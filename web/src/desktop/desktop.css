@@ -82,10 +82,12 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.35),
     0 22px 60px rgba(0, 0, 0, 0.5);
   transform-origin: 50% 100%;
+  /* visibility must not be animated here: a restored window is focused as soon as it is shown, and an element still `hidden` at the start of a
+     visibility transition ignores focus(). It becomes visible at once; .win--min below hides it after its shrink. */
   transition:
     opacity 0.25s ease,
     transform 0.25s ease,
-    visibility 0.25s;
+    visibility 0s;
   animation: win-pop 0.2s ease-out both;
 }
 
@@ -117,6 +119,10 @@
   transform: translateY(calc(35 * var(--vh, 1vh))) scale(0.3);
   visibility: hidden;
   pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s 0.25s; /* hidden once the shrink has finished (as the visibility transition did before) */
 }
 
 .win--zoom {
@@ -156,16 +162,36 @@
   position: absolute;
   left: 12px;
   display: flex;
-  gap: 8px;
+  gap: 12px; /* the dots are 12 px, their hit areas 24 px (below), so the dots sit 24 px apart and the hit areas touch without overlapping */
 }
 
 .light {
+  position: relative;
   width: 12px;
   height: 12px;
   padding: 0;
   border-radius: 50%;
   border: 0.5px solid rgba(0, 0, 0, 0.25);
   cursor: pointer;
+}
+/* the dot stays small; its clickable area is exactly 24 x 24 CSS px (WCAG 2.2 SC 2.5.8), centred on the dot. It is sized and centred
+   explicitly: `inset` would be measured from the padding box, which is 1 px smaller than the button (its 0.5 px border), giving 23 px. */
+.light::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+.light:focus-visible {
+  outline: 2px solid #5b8cff;
+  outline-offset: 3px;
+}
+/* a window takes focus (tabindex -1) when it opens, so keyboard users land inside it; it is not a control, so no ring around it */
+.win:focus {
+  outline: none;
 }
 .light--close { background: #ff5f57; }
 .light--min { background: #febc2e; }
@@ -226,6 +252,12 @@
 .term__line {
   white-space: pre-wrap;
   word-break: break-word;
+}
+/* a row of columns (the `help` list: command, then description): where it has to wrap, the rest of the description lines up under the
+   description instead of starting back at the left edge. --col is where the description starts, in characters (set in TerminalApp). */
+.term__line--cols {
+  padding-left: var(--col);
+  text-indent: calc(-1 * var(--col));
 }
 .term__line--in {
   color: var(--term-in);
@@ -462,7 +494,7 @@
   justify-self: end;
   font-size: 11px;
   font-weight: 400;
-  color: #888;
+  color: #666; /* #888 was 3.3:1 on the window; #666 is 5.3:1 (WCAG AA needs 4.5:1 for text this size), the same grey as .contact__sub */
 }
 .contact__hp {
   position: absolute;
@@ -756,7 +788,10 @@
 }
 .about__link {
   font: inherit;
-  padding: 0;
+  /* a 24 px tall hit area (WCAG 2.5.8) without changing the text flow: the padding is cancelled by the negative margin */
+  display: inline-block;
+  padding: 4px 0;
+  margin: -4px 0;
   border: none;
   background: none;
   color: #2a4fd6;
@@ -792,14 +827,22 @@
   border-bottom: 1px solid #d5d7e0;
 }
 .resume__name {
+  /* the file name gives way first: it is cut short with an ellipsis (its full name is in the title attribute), never the buttons */
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   color: #1c1c24;
 }
 .resume__actions {
+  flex: none;
   display: flex;
   gap: 8px;
 }
 .resume__btn {
+  white-space: nowrap; /* "Open in new tab" stays on one line */
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -839,7 +882,7 @@
 .about__resume-icon {
   font-size: 38px;
 }
-.about__resume h3 {
+.about__resume h2 {
   margin: 0 0 4px;
   font-size: 22px;
 }
@@ -1324,7 +1367,7 @@
   outline: none;
 }
 
-/* ---------- small screens: full-screen windows, no dragging ---------- */
+/* ---------- phones: denser timeline ---------- */
 @media (max-width: 700px) {
   .tl {
     --rail: 84px;
@@ -1333,6 +1376,12 @@
   .tl__item {
     column-gap: 10px;
   }
+}
+
+/* ---------- full-screen mode (phones and tablets): About in one column ----------
+   899 px is EMBED_MIN_WIDTH - 1 (src/scene/screenFit.ts): from 900 px the portfolio sits inside the laptop's screen instead,
+   and the two-column About has room again. */
+@media (max-width: 899px) {
   .win:has(.about) .win__body {
     overflow: auto;
   }
@@ -1350,25 +1399,61 @@
     border-right: none;
     border-bottom: 1px solid #e1e4f0;
   }
-  .win,
-  .win--zoom {
-    left: 0 !important;
-    top: 28px !important;
-    width: calc(100 * var(--vw, 1vw)) !important;
-    height: calc(calc(100 * var(--vh, 1vh)) - 28px - 92px) !important;
-    border-radius: 0;
+}
+
+/* ---------- full-screen mode: full-screen windows, no dragging, a compact dock ----------
+   The mode is the page's own: everything in the full-screen wrapper (.full-ui, LaptopFrame.tsx), not a media query. That covers a narrow
+   window, a window too short for the laptop's screen (a phone on its side) and a page that started without the 3D room (App.tsx, NO_SCENE)
+   and was then given a wide window (a tablet turned to landscape): its windows fill the screen at any size, or one opened at another
+   size keeps that size. Window.tsx reads the same wrapper to switch dragging off. */
+.full-ui .win,
+.full-ui .win--zoom {
+  left: 0 !important;
+  top: 28px !important;
+  width: calc(100 * var(--vw, 1vw)) !important;
+  height: calc(calc(100 * var(--vh, 1vh)) - 28px - 92px) !important;
+  border-radius: 0;
+}
+.full-ui .dock {
+  gap: 6px;
+  padding: 6px 8px;
+}
+.full-ui .dock__tile {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+.full-ui .dock__item:hover {
+  transform: none;
+}
+
+/* ---------- touch: 44 px targets (the preferred size; the 24 px minimum is met everywhere, see .light and .about__link) ---------- */
+@media (pointer: coarse) {
+  .about__link {
+    padding: 14px 0;
+    margin: -14px 0;
   }
-  .dock {
-    gap: 6px;
-    padding: 6px 8px;
+  .about__nav button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
-  .dock__tile {
+  .about__btn,
+  .contact__send,
+  .resume__btn {
+    min-height: 44px;
+  }
+  .contact__copy,
+  .contact__social a {
     width: 44px;
     height: 44px;
-    font-size: 24px;
   }
-  .dock__item:hover {
-    transform: none;
+  /* iOS Safari zooms the page when a form control under 16 px takes focus. On touch the Contact fields and the Terminal's live line
+     (prompt and input, so they stay the same size) are 16 px; the Terminal's output stays at its dense 13 px. */
+  .contact input,
+  .contact textarea,
+  .term__row {
+    font-size: 16px;
   }
 }
 

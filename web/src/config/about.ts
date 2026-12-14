@@ -48,8 +48,10 @@ export const about = {
       "That curiosity grew into a genuine interest in technology, and I was eager to see where it would lead.",
     ] as string[],
   },
-  /** Profile picture shown in the About sidebar. */
+  /** Profile picture shown in the About sidebar: animated on the laptop's screen. */
   photo: '/profile.gif',
+  /** The same picture as one still frame (a few KB), shown on a full-screen page instead of the 900 KB animated one (phones, tablets). */
+  photoStill: '/profile-poster.jpg',
   /** Opening paragraph(s) under "I'm <name>". */
   intro: [
     "I'm a Senior Backend Engineer at Tech Mahindra Ltd., building and working on systems that power experiences behind the scenes. I graduated from Vignan's University with a B.Tech in Computer Science and Engineering in June 2016.",
