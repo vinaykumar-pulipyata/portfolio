@@ -4,6 +4,7 @@ import { profile } from '../config/profile'
 import { useDesktop } from './DesktopContext'
 import ProjectsList from './ProjectsList'
 import SkillButton from './SkillButton'
+import { useOnLaptopScreen } from './ViewportContext'
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome', show: () => true },
@@ -215,6 +216,7 @@ const educationItems: TimelineEntry[] = about.education.map((e) => ({
 
 /** About app: fixed sidebar (identity + navigation) and a content pane that shows one view at a time. */
 export default function AboutApp() {
+  const onLaptop = useOnLaptopScreen() // the animated picture is only worth its 900 KB on the laptop's screen; a full-screen page shows a still
   const { open } = useDesktop()
   const skills = Object.entries(about.skills)
   const [view, setView] = useState<SectionId>('welcome')
@@ -222,7 +224,7 @@ export default function AboutApp() {
   return (
     <div className="about">
       <aside className="about__side">
-        <img className="about__photo" src={about.photo} alt={profile.name} draggable={false} />
+        <img className="about__photo" src={onLaptop ? about.photo : about.photoStill} alt={profile.name} width={240} height={240} draggable={false} />
         <h2 className="about__name">{profile.name}</h2>
         <p className="about__role">{profile.role}</p>
 
@@ -258,7 +260,7 @@ export default function AboutApp() {
             <section id="about-resume" className="about__resume">
               <div className="about__resume-icon" aria-hidden="true">📄</div>
               <div>
-                <h3>Looking for my resume?</h3>
+                <h2>Looking for my resume?</h2>
                 <button className="about__link" onClick={() => open('resume')}>
                   Click here to view it
                 </button>
@@ -275,7 +277,7 @@ export default function AboutApp() {
                 ))}
               </div>
               <figure className="about__figure">
-                <img src={about.origin.image} alt={about.origin.imageAlt} width={1376} height={768} loading="lazy" decoding="async" draggable={false} />
+                <img src={about.origin.image} alt={about.origin.imageAlt} width={1000} height={558} loading="lazy" decoding="async" draggable={false} />
               </figure>
             </section>
 

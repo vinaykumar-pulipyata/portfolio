@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useDesktop } from './DesktopContext'
 import MatrixRain from './MatrixRain'
 import { PROMPT, complete, isTheme, run, type Theme } from './terminalCommands'
@@ -14,6 +14,12 @@ const loadTheme = (): Theme => {
 }
 
 type Line = { kind: 'in' | 'out' | 'err'; text: string }
+
+/**
+ * For an output row made of a command and a description in columns ("  github               open my GitHub ..."): the width of the
+ * first column in characters, i.e. where the description starts; otherwise null. Such a row gets a hanging indent when it wraps.
+ */
+const columnOf = (text: string) => /^ {2}\S.*? {2,}(?=\S)/.exec(text)?.[0].length ?? null
 
 /** What the terminal shows on open: the output of `help`, as if it had just been typed. */
 const initialLines = (): Line[] => [
@@ -146,11 +152,14 @@ export default function TerminalApp() {
       onClick={() => !window.getSelection()?.toString() && input.current?.focus()}
     >
       <div role="log" aria-live="polite">
-        {lines.map((l, i) => (
-          <div key={i} className={`term__line term__line--${l.kind}`}>
-            {l.text || ' '}
-          </div>
-        ))}
+        {lines.map((l, i) => {
+          const col = l.kind === 'out' ? columnOf(l.text) : null
+          return (
+            <div key={i} className={`term__line term__line--${l.kind}${col ? ' term__line--cols' : ''}`} style={col ? ({ '--col': `${col}ch` } as CSSProperties) : undefined}>
+              {l.text || ' '}
+            </div>
+          )
+        })}
       </div>
 
       <label className="term__row">
