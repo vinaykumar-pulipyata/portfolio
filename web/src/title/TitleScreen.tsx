@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react'
 import { profile } from '../config/profile'
 import './TitleScreen.css'
 
-const isTouch = () => window.matchMedia('(pointer: coarse)').matches
 const YEAR = new Date().getFullYear()
+/** How long the title stays on the laptop's screen before the desktop loads (ms). */
+const SHOW_MS = 2000
 
 interface Props {
   onBegin: () => void
@@ -11,26 +12,18 @@ interface Props {
   leaving: boolean
 }
 
-/** Overlay shown on top of the 3D scene (the closed laptop is the backdrop). */
+/** Overlay shown on the laptop's screen: the name for two seconds, then the desktop loads by itself. */
 export default function TitleScreen({ onBegin, leaving }: Props) {
   const began = useRef(false)
-  const btn = useRef<HTMLButtonElement>(null)
-  const touch = isTouch()
-
-  const begin = () => {
-    if (began.current) return
-    began.current = true
-    onBegin()
-  }
 
   useEffect(() => {
-    btn.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') begin()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-    // begin only touches refs and a stable callback
+    const t = setTimeout(() => {
+      if (began.current) return
+      began.current = true
+      onBegin()
+    }, SHOW_MS)
+    return () => clearTimeout(t)
+    // onBegin is stable for the life of the title
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -42,10 +35,6 @@ export default function TitleScreen({ onBegin, leaving }: Props) {
           <br />
           Portfolio
         </h1>
-        <button ref={btn} className="title__begin" onClick={begin} tabIndex={leaving ? -1 : 0}>
-          {touch ? 'Tap to begin' : 'Press Enter to begin'}
-          <span className="title__cursor" aria-hidden="true">█</span>
-        </button>
       </div>
 
       <p className="title__footer">v1.0 · © {YEAR} {profile.name}</p>

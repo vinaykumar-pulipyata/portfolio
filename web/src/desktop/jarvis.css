@@ -1,0 +1,19 @@
+/* the desktop's background: pure black, and nothing but the hologram */
+.jarvis {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* behind the menu bar, the windows and the dock, which come after it */
+  background: #000;
+  pointer-events: auto; /* a click on the core energises it; windows and the dock sit above and take their own clicks */
+  animation: jarvis-in 1.2s ease-out both;
+}
+@keyframes jarvis-in {
+  from {
+    opacity: 0;
+  }
+}
+.jarvis__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

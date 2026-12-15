@@ -1,17 +1,19 @@
 import type { AppId } from './apps'
 import ContactApp from './ContactApp'
 import AboutApp from './AboutApp'
+import ResumeApp from './ResumeApp'
 import TerminalApp from './TerminalApp'
 
-/** Placeholder bodies. Real content comes in later stages. */
+/** The body of each window. */
 export function AppContent({ id }: { id: AppId }) {
-  if (id === 'terminal') return <TerminalApp />
-  if (id === 'contact') return <ContactApp />
-  if (id === 'about') return <AboutApp />
-  return (
-    <div className="placeholder">
-      <h2>{id[0].toUpperCase() + id.slice(1)}</h2>
-      <p>Content for this section is coming in a later stage.</p>
-    </div>
-  )
+  switch (id) {
+    case 'terminal':
+      return <TerminalApp />
+    case 'contact':
+      return <ContactApp />
+    case 'about':
+      return <AboutApp />
+    case 'resume':
+      return <ResumeApp />
+  }
 }

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { apps, type AppId } from './apps'
+import { apps, SETTINGS_ICON, type AppId } from './apps'
 import DockIcon from './DockIcon'
 
 // Settings is not an app window: it only offers system actions in a small menu.
 const settings = {
-  icon: '/icons/settings.png',
+  icon: SETTINGS_ICON,
   glyph: '⚙️',
   tile: 'linear-gradient(#a3a9b5,#4a4f59)',
 }
@@ -45,7 +45,7 @@ export default function Dock({
   return (
     <nav className="dock" aria-label="Dock">
       {apps.map((a) => (
-        <button key={a.id} className="dock__item" onClick={() => onOpen(a.id)} aria-label={a.name}>
+        <button key={a.id} className="dock__item" data-app={a.id} onClick={() => onOpen(a.id)} aria-label={a.name}>
           <DockIcon app={a} />
           <span className="dock__tip">{a.name}</span>
           {running.has(a.id) && <span className="dock__dot" />}

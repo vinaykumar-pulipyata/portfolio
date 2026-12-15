@@ -4,6 +4,7 @@ import { profile } from '../config/profile'
 import { useDesktop } from './DesktopContext'
 import ProjectsList from './ProjectsList'
 import SkillButton from './SkillButton'
+import { useOnLaptopScreen } from './ViewportContext'
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome', show: () => true },
@@ -13,7 +14,6 @@ const SECTIONS = [
   { id: 'education', label: 'Education', show: () => true },
   { id: 'skills', label: 'Skills', show: () => true },
   { id: 'projects', label: 'Projects', show: () => true },
-  { id: 'resume', label: 'Resume', show: () => true },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
@@ -79,8 +79,9 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
         // Row position in the list, plus the node's offset inside its row. Measuring the node
         // with bounding boxes inside the row is unaffected by the row's fade-up transform
         // (offsetTop would be measured from the wrong ancestor while that transform is applied).
+        const k = li.offsetHeight ? li.getBoundingClientRect().height / li.offsetHeight : 1 // how much the page is scaled on screen (1 full screen)
         const inRow = node
-          ? node.getBoundingClientRect().top - li.getBoundingClientRect().top + node.getBoundingClientRect().height / 2
+          ? (node.getBoundingClientRect().top - li.getBoundingClientRect().top + node.getBoundingClientRect().height / 2) / k
           : 30
         centres[i] = li.offsetTop + inRow
       })
@@ -115,8 +116,9 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
       // the last entries (the last card and bottom padding sit below them even when scrolled to
       // the end), so the line speeds up with scroll progress and lands exactly on the last
       // entry at the bottom. If nothing scrolls, everything counts as read.
-      const base = s.top + half - o.top
-      const olTopInContent = o.top - s.top + scroller.scrollTop
+      const k = scroller.offsetHeight ? s.height / scroller.offsetHeight : 1 // how much the page is scaled on screen (1 full screen)
+      const base = (s.top - o.top) / k + half
+      const olTopInContent = (o.top - s.top) / k + scroller.scrollTop
       const yAtEnd = maxScroll + half - olTopInContent // where the plain half-way line ends up
       const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / maxScroll)) : 1
       const y = Math.min(
@@ -214,6 +216,7 @@ const educationItems: TimelineEntry[] = about.education.map((e) => ({
 
 /** About app: fixed sidebar (identity + navigation) and a content pane that shows one view at a time. */
 export default function AboutApp() {
+  const onLaptop = useOnLaptopScreen() // the animated picture is only worth its 900 KB on the laptop's screen; a full-screen page shows a still
   const { open } = useDesktop()
   const skills = Object.entries(about.skills)
   const [view, setView] = useState<SectionId>('welcome')
@@ -221,7 +224,7 @@ export default function AboutApp() {
   return (
     <div className="about">
       <aside className="about__side">
-        <img className="about__photo" src={about.photo} alt={profile.name} draggable={false} />
+        <img className="about__photo" src={onLaptop ? about.photo : about.photoStill} alt={profile.name} width={240} height={240} draggable={false} />
         <h2 className="about__name">{profile.name}</h2>
         <p className="about__role">{profile.role}</p>
 
@@ -254,16 +257,78 @@ export default function AboutApp() {
               <p key={i} className="about__lead">{p}</p>
             ))}
 
+            <section id="about-resume" className="about__resume">
+              <div className="about__resume-icon" aria-hidden="true">📄</div>
+              <div>
+                <h2>Looking for my resume?</h2>
+                <button className="about__link" onClick={() => open('resume')}>
+                  Click here to view it
+                </button>
+              </div>
+            </section>
+
+            <h2 className="about__aboutme">About me</h2>
+
+            <section className="about__origin" aria-labelledby="about-origin-title">
+              <div className="about__origin-text">
+                <h2 id="about-origin-title" className="about__eyebrow">{about.origin.eyebrow}</h2>
+                {about.origin.story.map((p, i) => (
+                  <p key={i} className="about__lead">{p}</p>
+                ))}
+              </div>
+              <figure className="about__figure">
+                <img src={about.origin.image} alt={about.origin.imageAlt} width={1000} height={558} loading="lazy" decoding="async" draggable={false} />
+              </figure>
+            </section>
+
+            {about.chapters.map((c) => (
+              <section key={c.eyebrow} className="about__chapter">
+                <h2 className="about__eyebrow">{c.eyebrow}</h2>
+                {c.paragraphs.map((p, i) => (
+                  <p key={i} className="about__lead">{p}</p>
+                ))}
+              </section>
+            ))}
+
+            <section className="about__chapter">
+              <h2 className="about__eyebrow">{about.beyond.eyebrow}</h2>
+              <p className="about__lead">{about.beyond.intro}</p>
+              {about.beyond.topics.map((t) => (
+                <article key={t.title} className={`about__topic about__topic--${t.side}`}>
+                  <div className="about__topic-text">
+                    <h3 className="about__topic-title">
+                      {t.title}
+                      <span className="about__topic-sub">{t.subtitle}</span>
+                    </h3>
+                    {t.paragraphs.map((p, i) => (
+                      <p key={i} className="about__lead">{p}</p>
+                    ))}
+                  </div>
+                  <div className="about__gallery" style={{ gridTemplateColumns: `repeat(${t.images.length}, minmax(0, 1fr))` }}>
+                    {t.images.map((im) => (
+                      <img key={im.src} src={im.src} alt={im.alt} width={im.w} height={im.h} style={{ objectPosition: im.pos }} loading="lazy" decoding="async" draggable={false} />
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            <section className="about__chapter">
+              <h2 className="about__eyebrow">{about.next.eyebrow}</h2>
+              {about.next.paragraphs.map((p, i) => (
+                <p key={i} className="about__lead">{p}</p>
+              ))}
+              <p className="about__closing">{about.next.closing}</p>
+            </section>
+
             <p className="about__lead">
-              Thanks for stopping by my portfolio. If you have questions or just want to talk, use the{' '}
-              <button className="about__link" onClick={() => open('contact')}>contact form</button>
-              {profile.email && (
-                <>
-                  {' '}or email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>
-                </>
-              )}
-              .
+              Thanks for taking the time to explore my portfolio. Whether you have a project in mind, a question, or simply want to connect, I'd be happy to hear from you.
             </p>
+            <div className="about__reach">
+              <button className="about__btn about__btn--primary" onClick={() => open('contact')}>
+                Contact
+              </button>
+            </div>
           </section>
         )}
 
@@ -325,22 +390,6 @@ export default function AboutApp() {
           <section id="about-projects" className="about__section">
             <h3>Projects</h3>
             <ProjectsList />
-          </section>
-        )}
-
-        {view === 'resume' && (
-          <section id="about-resume" className="about__resume">
-            <div className="about__resume-icon" aria-hidden="true">📄</div>
-            <div>
-              <h3>Looking for my resume?</h3>
-              {about.resumeUrl ? (
-                <a href={about.resumeUrl} download>Click here to download it</a>
-              ) : (
-                <button className="about__link" onClick={() => open('resume')}>
-                  Click here to view it
-                </button>
-              )}
-            </div>
           </section>
         )}
       </article>

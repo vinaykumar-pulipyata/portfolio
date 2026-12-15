@@ -6,11 +6,8 @@
   font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 13px;
   color: #111;
-  /* original wallpaper: deep gradient with soft glows */
-  background:
-    radial-gradient(60% 50% at 20% 25%, rgba(120, 90, 255, 0.55), transparent 70%),
-    radial-gradient(55% 55% at 80% 70%, rgba(0, 200, 170, 0.45), transparent 70%),
-    linear-gradient(160deg, #0b1230, #1a0f3a 55%, #08222b);
+  /* the wallpaper is the holographic background drawn by JarvisBackground; this is its black base while that loads */
+  background: #000;
   animation: desktop-in 0.7s ease-out both;
   user-select: none;
 }
@@ -34,9 +31,8 @@
   justify-content: space-between;
   padding: 0 12px;
   color: #fff;
-  background: rgba(20, 20, 30, 0.45);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  /* glass, without a live blur: blurring what is behind it (an animated 3D scene) would be redone every frame */
+  background: rgba(14, 22, 34, 0.62);
 }
 
 .menubar__right {
@@ -69,14 +65,16 @@
 .desktop__area {
   position: absolute;
   inset: 0;
+  pointer-events: none; /* empty desktop: clicks reach what is behind (the hologram); the windows take their own */
 }
 
 .win {
+  pointer-events: auto;
   position: absolute;
   display: flex;
   flex-direction: column;
-  max-width: 100vw;
-  max-height: calc(100vh - 28px);
+  max-width: calc(100 * var(--vw, 1vw));
+  max-height: calc(calc(100 * var(--vh, 1vh)) - 28px);
   background: #f6f6f8;
   border-radius: 10px;
   overflow: hidden;
@@ -84,10 +82,12 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.35),
     0 22px 60px rgba(0, 0, 0, 0.5);
   transform-origin: 50% 100%;
+  /* visibility must not be animated here: a restored window is focused as soon as it is shown, and an element still `hidden` at the start of a
+     visibility transition ignores focus(). It becomes visible at once; .win--min below hides it after its shrink. */
   transition:
     opacity 0.25s ease,
     transform 0.25s ease,
-    visibility 0.25s;
+    visibility 0s;
   animation: win-pop 0.2s ease-out both;
 }
 
@@ -116,16 +116,20 @@
 
 .win--min {
   opacity: 0;
-  transform: translateY(35vh) scale(0.3);
+  transform: translateY(calc(35 * var(--vh, 1vh))) scale(0.3);
   visibility: hidden;
   pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s 0.25s; /* hidden once the shrink has finished (as the visibility transition did before) */
 }
 
 .win--zoom {
   left: 0;
   top: 28px;
-  width: 100vw;
-  height: calc(100vh - 28px - 92px);
+  width: calc(100 * var(--vw, 1vw));
+  height: calc(calc(100 * var(--vh, 1vh)) - 28px - 92px);
   border-radius: 0;
 }
 
@@ -158,16 +162,36 @@
   position: absolute;
   left: 12px;
   display: flex;
-  gap: 8px;
+  gap: 12px; /* the dots are 12 px, their hit areas 24 px (below), so the dots sit 24 px apart and the hit areas touch without overlapping */
 }
 
 .light {
+  position: relative;
   width: 12px;
   height: 12px;
   padding: 0;
   border-radius: 50%;
   border: 0.5px solid rgba(0, 0, 0, 0.25);
   cursor: pointer;
+}
+/* the dot stays small; its clickable area is exactly 24 x 24 CSS px (WCAG 2.2 SC 2.5.8), centred on the dot. It is sized and centred
+   explicitly: `inset` would be measured from the padding box, which is 1 px smaller than the button (its 0.5 px border), giving 23 px. */
+.light::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+.light:focus-visible {
+  outline: 2px solid #5b8cff;
+  outline-offset: 3px;
+}
+/* a window takes focus (tabindex -1) when it opens, so keyboard users land inside it; it is not a control, so no ring around it */
+.win:focus {
+  outline: none;
 }
 .light--close { background: #ff5f57; }
 .light--min { background: #febc2e; }
@@ -229,6 +253,12 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+/* a row of columns (the `help` list: command, then description): where it has to wrap, the rest of the description lines up under the
+   description instead of starting back at the left edge. --col is where the description starts, in characters (set in TerminalApp). */
+.term__line--cols {
+  padding-left: var(--col);
+  text-indent: calc(-1 * var(--col));
+}
 .term__line--in {
   color: var(--term-in);
 }
@@ -288,10 +318,8 @@
   gap: 10px;
   padding: 8px 12px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1)), rgba(14, 22, 34, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(20px) saturate(1.5);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
   animation: dock-in 0.6s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -308,8 +336,11 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  /* quick and smooth: only the transform moves, on its own layer, with an ease that starts fast and settles gently */
+  transition: transform 0.11s cubic-bezier(0.2, 0.8, 0.3, 1);
   transform-origin: 50% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 .dock__item:hover,
 .dock__item:focus-visible {
@@ -350,7 +381,7 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s;
+  transition: opacity 0.1s;
 }
 .dock__item:hover .dock__tip,
 .dock__item:focus-visible .dock__tip {
@@ -463,7 +494,7 @@
   justify-self: end;
   font-size: 11px;
   font-weight: 400;
-  color: #888;
+  color: #666; /* #888 was 3.3:1 on the window; #666 is 5.3:1 (WCAG AA needs 4.5:1 for text this size), the same grey as .contact__sub */
 }
 .contact__hp {
   position: absolute;
@@ -623,28 +654,144 @@
   min-height: 0;
   overflow-y: auto; /* the scrolling area */
   overscroll-behavior: contain;
-  padding: 48px clamp(24px, 6vw, 72px) 64px;
+  padding: 48px clamp(24px, calc(6 * var(--vw, 1vw)), 72px) 64px;
 }
 .about__main > * {
-  max-width: 780px;
+  max-width: 1100px; /* the pane is about 980 px wide inside the laptop's screen, so the content fills it (a cap of 780 left a wide empty strip on the right) */
 }
 .about__section {
   margin-bottom: 44px;
 }
 .about__welcome {
   margin: 0;
-  font-size: clamp(44px, 7vw, 76px);
+  font-size: clamp(44px, calc(7 * var(--vw, 1vw)), 76px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
 .about__hello {
   margin: 6px 0 22px;
-  font-size: clamp(20px, 2.6vw, 28px);
+  font-size: clamp(20px, calc(2.6 * var(--vw, 1vw)), 28px);
   font-weight: 700;
+}
+.about__origin {
+  /* the story on the left, the picture on the right */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  gap: 40px;
+  align-items: center;
+  margin: 44px 0 40px;
+}
+@media (max-width: 700px) {
+  .about__origin {
+    grid-template-columns: minmax(0, 1fr); /* on a phone: the story, then the picture */
+    gap: 20px;
+  }
+}
+.about__eyebrow {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #2a4fd6;
+}
+.about__figure {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0f1526;
+  box-shadow: 0 10px 30px rgba(20, 30, 70, 0.25);
+}
+.about__figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.about__chapter {
+  margin: 0 0 40px;
+}
+.about__eyebrow {
+  text-transform: uppercase;
+}
+.about__topic {
+  /* the words on one side, the photos on the other (which side is set per topic in the config) */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  align-items: center;
+  margin-top: 30px;
+}
+.about__topic--left .about__gallery {
+  order: -1;
+}
+.about__topic--below {
+  grid-template-columns: minmax(0, 1fr); /* the words as a normal paragraph, the photos under them */
+  gap: 0;
+  align-items: start;
+}
+.about__topic--below .about__gallery {
+  max-width: 760px;
+}
+.about__topic .about__lead {
+  max-width: none;
+}
+@media (max-width: 700px) {
+  .about__topic {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .about__topic--left .about__gallery {
+    order: 0; /* on a phone the words come first */
+  }
+}
+.about__topic-title {
+  margin: 0 0 10px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.about__topic-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #5b6486;
+}
+.about__gallery {
+  /* a topic's pictures side by side, each cropped to the same shape (the crop is centred where the subject is) */
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.about__gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: calc(66 * var(--vh, 1vh)); /* on a short screen they are cut down rather than running off it */
+  object-fit: cover;
+  border-radius: 12px;
+  background: #e8ebf5;
+  box-shadow: 0 6px 18px rgba(20, 30, 70, 0.22);
+}
+.about__closing {
+  margin: 22px 0 0;
+  font-size: clamp(20px, calc(2.2 * var(--vw, 1vw)), 26px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1c1c24;
+}
+.about__reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
 }
 .about__link {
   font: inherit;
-  padding: 0;
+  /* a 24 px tall hit area (WCAG 2.5.8) without changing the text flow: the padding is cancelled by the negative margin */
+  display: inline-block;
+  padding: 4px 0;
+  margin: -4px 0;
   border: none;
   background: none;
   color: #2a4fd6;
@@ -658,19 +805,89 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 0 0 44px;
+  margin: 30px 0 44px;
   padding: 18px 0;
   border-top: 2px solid #1c1c24;
   border-bottom: 2px solid #1c1c24;
 }
+.resume {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #3b3d44;
+}
+.resume__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #f6f6f8;
+  border-bottom: 1px solid #d5d7e0;
+}
+.resume__name {
+  /* the file name gives way first: it is cut short with an ellipsis (its full name is in the title attribute), never the buttons */
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #1c1c24;
+}
+.resume__actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.resume__btn {
+  white-space: nowrap; /* "Open in new tab" stays on one line */
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid #c9cfe6;
+  background: #fff;
+  color: #1c1c24;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.resume__btn:hover {
+  background: #eef1fb;
+}
+.resume__btn--primary {
+  background: #1767ee;
+  border-color: #1767ee;
+  color: #fff;
+}
+.resume__btn--primary:hover {
+  background: #0f56cc;
+}
+.resume__page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: none;
+  background: #3b3d44;
+}
+.about__aboutme {
+  margin: 0 0 4px;
+  font-size: clamp(28px, calc(3.6 * var(--vw, 1vw)), 40px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
 .about__resume-icon {
   font-size: 38px;
 }
-.about__resume h3 {
+.about__resume h2 {
   margin: 0 0 4px;
   font-size: 22px;
 }
 .about__lead {
+  max-width: 900px; /* keeps lines of text a readable length */
   margin: 0 0 14px;
   font-size: 17px;
   line-height: 1.6;
@@ -1013,7 +1230,7 @@
   cursor: progress;
 }
 .shutdown__dialog {
-  width: min(380px, calc(100vw - 32px));
+  width: min(380px, calc(calc(100 * var(--vw, 1vw)) - 32px));
   overflow: hidden;
   border-radius: 12px;
   background: #f6f6f8;
@@ -1110,7 +1327,7 @@
 }
 .project .project__name {
   margin: 0;
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(22px, calc(3 * var(--vw, 1vw)), 30px);
   letter-spacing: -0.02em;
 }
 .project__tagline {
@@ -1150,7 +1367,7 @@
   outline: none;
 }
 
-/* ---------- small screens: full-screen windows, no dragging ---------- */
+/* ---------- phones: denser timeline ---------- */
 @media (max-width: 700px) {
   .tl {
     --rail: 84px;
@@ -1159,6 +1376,12 @@
   .tl__item {
     column-gap: 10px;
   }
+}
+
+/* ---------- full-screen mode (phones and tablets): About in one column ----------
+   899 px is EMBED_MIN_WIDTH - 1 (src/scene/screenFit.ts): from 900 px the portfolio sits inside the laptop's screen instead,
+   and the two-column About has room again. */
+@media (max-width: 899px) {
   .win:has(.about) .win__body {
     overflow: auto;
   }
@@ -1176,25 +1399,61 @@
     border-right: none;
     border-bottom: 1px solid #e1e4f0;
   }
-  .win,
-  .win--zoom {
-    left: 0 !important;
-    top: 28px !important;
-    width: 100vw !important;
-    height: calc(100vh - 28px - 92px) !important;
-    border-radius: 0;
+}
+
+/* ---------- full-screen mode: full-screen windows, no dragging, a compact dock ----------
+   The mode is the page's own: everything in the full-screen wrapper (.full-ui, LaptopFrame.tsx), not a media query. That covers a narrow
+   window, a window too short for the laptop's screen (a phone on its side) and a page that started without the 3D room (App.tsx, NO_SCENE)
+   and was then given a wide window (a tablet turned to landscape): its windows fill the screen at any size, or one opened at another
+   size keeps that size. Window.tsx reads the same wrapper to switch dragging off. */
+.full-ui .win,
+.full-ui .win--zoom {
+  left: 0 !important;
+  top: 28px !important;
+  width: calc(100 * var(--vw, 1vw)) !important;
+  height: calc(calc(100 * var(--vh, 1vh)) - 28px - 92px) !important;
+  border-radius: 0;
+}
+.full-ui .dock {
+  gap: 6px;
+  padding: 6px 8px;
+}
+.full-ui .dock__tile {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+.full-ui .dock__item:hover {
+  transform: none;
+}
+
+/* ---------- touch: 44 px targets (the preferred size; the 24 px minimum is met everywhere, see .light and .about__link) ---------- */
+@media (pointer: coarse) {
+  .about__link {
+    padding: 14px 0;
+    margin: -14px 0;
   }
-  .dock {
-    gap: 6px;
-    padding: 6px 8px;
+  .about__nav button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
-  .dock__tile {
+  .about__btn,
+  .contact__send,
+  .resume__btn {
+    min-height: 44px;
+  }
+  .contact__copy,
+  .contact__social a {
     width: 44px;
     height: 44px;
-    font-size: 24px;
   }
-  .dock__item:hover {
-    transform: none;
+  /* iOS Safari zooms the page when a form control under 16 px takes focus. On touch the Contact fields and the Terminal's live line
+     (prompt and input, so they stay the same size) are 16 px; the Terminal's output stays at its dense 13 px. */
+  .contact input,
+  .contact textarea,
+  .term__row {
+    font-size: 16px;
   }
 }
 

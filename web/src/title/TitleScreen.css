@@ -43,12 +43,12 @@
   position: relative;
   z-index: 1;
   text-align: center;
-  padding: 0 6vw;
+  padding: 0 calc(6 * var(--vw, 1vw));
 }
 
 .title__name {
   margin: 0 0 1.4em;
-  font-size: clamp(28px, 6vw, 64px);
+  font-size: clamp(28px, calc(6 * var(--vw, 1vw)), 64px);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-shadow: 0 0 14px rgba(120, 255, 150, 0.5);
@@ -68,37 +68,10 @@
   }
 }
 
-.title__begin {
-  background: none;
-  border: none;
-  color: #b8f7c4;
-  font: inherit;
-  font-size: clamp(14px, 2vw, 20px);
-  padding: 0.6em 1.2em;
-  cursor: pointer;
-  text-shadow: 0 0 6px rgba(120, 255, 150, 0.4);
-}
-
-.title__begin:focus-visible {
-  outline: 1px dashed rgba(184, 247, 196, 0.7);
-  outline-offset: 4px;
-}
-
-.title__cursor {
-  margin-left: 0.5em;
-  animation: title-blink 1s steps(1) infinite;
-}
-
-@keyframes title-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 .title__footer {
   position: absolute;
   z-index: 1;
-  bottom: 3vh;
+  bottom: calc(3 * var(--vh, 1vh));
   left: 0;
   right: 0;
   margin: 0;
@@ -109,8 +82,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .title,
-  .title__name,
-  .title__cursor {
+  .title__name {
     animation: none;
   }
   .title {

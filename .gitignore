@@ -8,7 +8,21 @@
 # Web (Vite)
 web/node_modules/
 web/dist/
+web/dist-test/
 web/*.local
 
 # Third-party reference screenshot, kept locally only
 design-references/About.png
+
+# AI skills and agent files: local tooling, never committed
+.agents/
+.claude/skills/
+.claude/agents/
+.taste-skill/
+skills-lock.json
+
+# Design reference photos, kept locally only
+design references/
+portfolio-audit.txt
+web/localhost_2026-12-14_11-48-10.report.html
+web/localhost_2026-12-14_13-26-25.report.html
