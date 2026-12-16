@@ -67,8 +67,6 @@ npm run lint
 npm run preview    # serve the production build
 ```
 
-The question block also has a page of its own: `http://localhost:5173/question-block.html` (a spinning block with OrbitControls; built into `dist/question-block.html`).
-
 ## Where to change things
 
 | What | File |
@@ -103,12 +101,11 @@ To send without a mail app, create a form-service endpoint (e.g. Formspree) and 
 ```
 web/
   index.html            the portfolio
-  question-block.html   the question block on its own
   src/
     boot/       boot screen, the list of real boot steps (loading.ts) and the icon preloader
     title/      title screen
     LaptopFrame.tsx, useScreen.ts   puts the title and desktop on the laptop's screen
-    questionBlock/   the classic pixel-art question block (functions + the standalone page)
+    questionBlock/   the classic pixel-art question block (plain functions; used by the wall light)
     scene/      the 3D room
       Scene.tsx     canvas, the camera journey, mouse look
       motion.ts     timings and easing

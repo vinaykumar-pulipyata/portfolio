@@ -1,6 +1,6 @@
 // The classic Super Mario Bros. question block, as a small Three.js module: a perfect cube, six pixel-art faces drawn
 // in code (a 16 x 16 grid, one grid cell = one "pixel" of the original), a flat 8-bit colour palette, no metal and no
-// gloss. Everything here is plain functions; `main.ts` shows how to put them on a page.
+// gloss. Everything here is plain functions; the wall light in the room (`scene/room/QuestionBlockLight.tsx`) uses them.
 import * as THREE from 'three'
 
 // ---- the palette: warm golden yellow, orange and amber for the shading, burnt brown for the outline ----
@@ -133,13 +133,4 @@ export function disposeQuestionBlock(block: THREE.Mesh) {
     m.map?.dispose()
     m.dispose()
   }
-}
-
-/** Lights that keep the colours true and the cube readable: an even ambient fill, a soft sky and ground, one key light. */
-export function createLights(): THREE.Light[] {
-  const ambient = new THREE.AmbientLight(0xffffff, 1.1)
-  const hemisphere = new THREE.HemisphereLight(0xfff2cc, 0x6b4a1a, 0.7)
-  const key = new THREE.DirectionalLight(0xffffff, 1.6)
-  key.position.set(3, 5, 4)
-  return [ambient, hemisphere, key]
 }
