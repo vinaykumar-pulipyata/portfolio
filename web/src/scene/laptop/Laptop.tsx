@@ -84,7 +84,7 @@ export default function Laptop({
       bezel: slab({ w: 307 * MM, d: 216 * MM, h: 0.6 * MM, radius: 7 * MM, bevel: 0.15 * MM }),
       groove: slab({ w: TRACKPAD.w + 2.2 * MM, d: TRACKPAD.d + 2.2 * MM, h: 0.3 * MM, radius: 6 * MM, bevel: 0.08 * MM }),
       pad: slab({ w: TRACKPAD.w, d: TRACKPAD.d, h: 0.4 * MM, radius: 5 * MM, bevel: 0.1 * MM }),
-      key: new RoundedBoxGeometry(1, 1, 1, 3, 0.1),
+      key: new RoundedBoxGeometry(1, 1, 1, 2, 0.1), // 300 triangles a key, not 588
       dot,
       usb,
       jack,
@@ -103,8 +103,8 @@ export default function Laptop({
     const rough = brushedTexture()
     const screenMap = screenTexture()
     const m = {
-      // bead-blasted aluminium: fully metallic, roughness around 0.34 after the map
-      alu: new THREE.MeshStandardMaterial({ color: '#c6c8cb', metalness: 1, roughness: 0.58, roughnessMap: rough, envMap: env, envMapIntensity: 1.1 }),
+      // brushed aluminium: fully metallic, roughness around 0.34 after the map, with a brushed (stretched) highlight
+      alu: new THREE.MeshPhysicalMaterial({ color: '#c6c8cb', metalness: 1, roughness: 0.58, roughnessMap: rough, envMap: env, envMapIntensity: 1.1, anisotropy: 0.45 }), // anisotropy: the brushing stretches a reflection across the grain, as on real brushed aluminium
       keys: new THREE.MeshStandardMaterial({ color: '#16171a', metalness: 0, roughness: 0.5, envMap: env, envMapIntensity: 0.45 }),
       groove: new THREE.MeshStandardMaterial({ color: '#17181a', metalness: 0, roughness: 0.7, envMap: env, envMapIntensity: 0.3 }),
       pad: new THREE.MeshPhysicalMaterial({ color: '#cfd1d4', metalness: 0.15, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2, envMap: env, envMapIntensity: 0.9 }),

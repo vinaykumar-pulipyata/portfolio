@@ -10,7 +10,8 @@ import { makeMist, type Mist } from './mist'
 
 const V = THREE.Vector3
 const TAU = Math.PI * 2
-const rbox = (w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2))
+/** A rounded box. `segments` is how many facets round each corner: 2 for parts you can see up close, 1 (108 triangles, not 300) for small ones that are repeated many times. */
+const rbox = (w: number, h: number, d: number, r = 0.05, segments = 2) => new RoundedBoxGeometry(w, h, d, segments, Math.min(r, w / 2.2, h / 2.2, d / 2.2))
 
 export interface Wheel {
   group: THREE.Group
@@ -159,8 +160,8 @@ export function buildTumbler(env: THREE.Texture): Tumbler {
   }
 
   // lug shapes shared by every rear tyre
-  const lugGeo = rbox(0.8, 0.5, 0.8, 0.12)
-  const shoulderGeo = rbox(0.5, 0.95, 0.72, 0.1)
+  const lugGeo = rbox(0.8, 0.5, 0.8, 0.12, 1)
+  const shoulderGeo = rbox(0.5, 0.95, 0.72, 0.1, 1)
   const carcass = lathe([[1.7, -1.25], [2.2, -1.3], [2.8, -1.28], [2.98, -1.1], [3.0, -0.7], [3.0, 0.7], [2.98, 1.1], [2.8, 1.28], [2.2, 1.3], [1.7, 1.25]], 56)
   carcass.rotateZ(Math.PI / 2)
   geos.push(lugGeo, shoulderGeo, carcass)
@@ -183,7 +184,7 @@ export function buildTumbler(env: THREE.Texture): Tumbler {
         blocks.push(place(a, Math.cos(th) * 3.12, Math.sin(th) * 3.12, th, (rnd() - 0.5) * 0.45, 0, sc))
       }
     })
-    instanced(g, lugGeo, mats.rubber, blocks).castShadow = true
+    instanced(g, lugGeo, mats.rubber, blocks) // (no shadow of its own: a tread block's shadow is smaller than a pixel on the desk)
     // shoulder lugs wrapping round onto the sidewalls
     const sh: THREE.Matrix4[] = []
     for (const a of [-1.2, 1.2]) {
@@ -266,7 +267,7 @@ export function buildTumbler(env: THREE.Texture): Tumbler {
 
   // the three raised fins either side: ribbed top plates on gold A-frame struts, each hinged at the foot so the set can tilt
   const fins: Tumbler['fins'] = []
-  const ribGeo = rbox(0.22, 0.06, 0.22, 0.02)
+  const ribGeo = rbox(0.22, 0.06, 0.22, 0.02, 1)
   geos.push(ribGeo)
   for (const s of [-1, 1]) {
     ;[3.0, 4.9, 6.8].forEach((xc, k) => {
@@ -370,7 +371,7 @@ export function buildTumbler(env: THREE.Texture): Tumbler {
   add(backGroup, shellGeo, mats.interior, [0, 0, 0]).name = 'SeatBack'
   const ribs: THREE.Matrix4[] = []
   for (let i = -4; i <= 4; i++) ribs.push(place(i * 0.27, 1.5, -0.19))
-  instanced(backGroup, rbox(0.12, 2.3, 0.08, 0.03), mats.gunmetal, ribs) // the vertical ribs down the front of the backrest
+  instanced(backGroup, rbox(0.12, 2.3, 0.08, 0.03, 1), mats.gunmetal, ribs) // the vertical ribs down the front of the backrest
   add(backGroup, rbox(1.7, 0.9, 0.5, 0.2), mats.armor2, [0, 2.85, -0.15]).name = 'Headrest'
   for (const s of [-1, 1]) add(backGroup, rbox(0.3, 0.8, 0.5, 0.12), mats.armor2, [s * 0.95, 2.75, -0.1], [0, s * 0.35, 0])
   // harness straps over the shoulders
@@ -379,7 +380,7 @@ export function buildTumbler(env: THREE.Texture): Tumbler {
   add(cab, rbox(5.4, 3.6, 0.35, 0.08), mats.interior, [0, 4.0, 3.15], [-0.12, 0, 0])
   const bulk: THREE.Matrix4[] = []
   for (let i = -5; i <= 5; i++) bulk.push(place(i * 0.45, 4.0, 2.95, -0.12))
-  instanced(cab, rbox(0.16, 3.0, 0.1, 0.03), mats.gunmetal, bulk)
+  instanced(cab, rbox(0.16, 3.0, 0.1, 0.03, 1), mats.gunmetal, bulk)
   // centre console between the seat and the dash, with the copper pins seen in the reference
   add(cab, rbox(1.5, 0.9, 2.4, 0.1), mats.armor2, [0, 2.65, -2.2])
   for (const x of [-0.35, 0.35]) add(cab, new THREE.CylinderGeometry(0.14, 0.14, 0.25, 10), mats.copper, [x, 3.2, -1.6], [0.4, 0, 0])
