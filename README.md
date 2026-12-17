@@ -137,7 +137,7 @@ Not done yet:
 - Spotlight search (name + role card, app search)
 - Plain, fast "simple version" fallback for crawlers and slow devices
 - Deployment and domain
-- The 3D scene has not been checked on phones or on real graphics hardware beyond the author's machine; it was built and tested without a GPU in the environment, so expect to tweak lighting and sizes. The Tumbler in particular (proportions, light levels, the lid and seat fit), the phone scan and the see-through display were written and type-checked but not looked at in this environment
+- The 3D scene has been run in headless Chromium (software rendering) and in headless WebKit on one Apple-silicon Mac's GPU, where it reaches 33 to 45 frames a second at 1440 x 900 on a Retina screen (and 46 to 62 on a plain one). It has not been checked on phones, on Firefox, or on Windows or Android graphics hardware, so expect to tweak lighting and sizes. The Tumbler in particular (proportions, light levels, the lid and seat fit), the phone scan and the see-through display were written and type-checked but not looked at in this environment
 
 See [`SPEC.md`](SPEC.md) for the full plan.
 
