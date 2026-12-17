@@ -91,6 +91,8 @@ export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.
         shadow-camera-far={14}
         shadow-bias={-0.0003}
         shadow-normalBias={0.015}
+        shadow-radius={3}
+        shadow-blurSamples={8}
       />
       {/* the sun or the moon: the walls cast shadows, so the light only gets in through the window */}
       <directionalLight

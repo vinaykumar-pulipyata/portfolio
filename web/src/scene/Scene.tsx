@@ -24,6 +24,7 @@ import Room from './room/Room'
 import StickyNotes from './room/StickyNotes'
 import QuestionBlockLight from './room/QuestionBlockLight'
 import PostFx from './post/PostFx'
+import WallAO from './room/WallAO'
 import { newLed, type LedState } from './room/ledState'
 import { FLOOR_Y, LAPTOP_X, PAUSE_DIST, SETUP_Z, WALL_X, WIN_W, WIN_Z } from './room/wallConst'
 import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
@@ -323,6 +324,7 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
       <Lights glow={glow} curtains={curtains} led={led} />
       <Room env={envTarget.texture} curtains={curtains} windowLook={windowLook} />
       <Desk env={envTarget.texture} />
+      <WallAO />
       <DeskProps env={envTarget.texture} wet={wet} phone={phone} others={[pearl, tumbler, pick, watchHeld]} />
       <SprayBottle env={envTarget.texture} wet={wet} view={sprayView} />
       <StickyNotes />
