@@ -23,6 +23,7 @@ import type { CurtainState } from './room/curtainState'
 import Room from './room/Room'
 import StickyNotes from './room/StickyNotes'
 import QuestionBlockLight from './room/QuestionBlockLight'
+import PostFx from './post/PostFx'
 import { newLed, type LedState } from './room/ledState'
 import { FLOOR_Y, LAPTOP_X, PAUSE_DIST, SETUP_Z, WALL_X, WIN_W, WIN_Z } from './room/wallConst'
 import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
@@ -370,6 +371,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
     >
       <color attach="background" args={['#0a0c0b']} />
       <fog attach="fog" args={['#0a0c0b', 60, 140]} />
+      <PostFx />
       <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} closing={closing} onStart={onStart} pick={pick} pearl={pearl} tumbler={tumbler} phone={phone} watchHeld={watchHeld} />
     </Canvas>
     <div className="scene-vignette" aria-hidden="true" />
