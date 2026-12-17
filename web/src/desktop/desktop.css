@@ -932,7 +932,7 @@
   color: #8a90a4;
   font-style: italic;
 }
-/* ---- timeline (Experience + Education): [rail: logo + period | card] ---- */
+/* ---- timeline (Experience, with Education at the end): [rail: logo + period | card] ---- */
 .tl {
   --rail: 118px;
   --node: 60px;

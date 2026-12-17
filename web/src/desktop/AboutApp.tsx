@@ -11,7 +11,6 @@ const SECTIONS = [
   { id: 'story', label: 'About me', show: () => about.story.length > 0 },
   { id: 'focus', label: 'What I do', show: () => about.focus.length > 0 },
   { id: 'experience', label: 'Experience', show: () => true },
-  { id: 'education', label: 'Education', show: () => true },
   { id: 'skills', label: 'Skills', show: () => true },
   { id: 'projects', label: 'Projects', show: () => true },
 ] as const
@@ -355,14 +354,7 @@ export default function AboutApp() {
         {view === 'experience' && (
           <section id="about-experience" className="about__section">
             <h3>Experience</h3>
-            <Timeline items={experienceItems} />
-          </section>
-        )}
-
-        {view === 'education' && (
-          <section id="about-education" className="about__section">
-            <h3>Education</h3>
-            <Timeline items={educationItems} />
+            <Timeline items={[...experienceItems, ...educationItems]} />
           </section>
         )}
 
