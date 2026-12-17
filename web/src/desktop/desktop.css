@@ -1403,6 +1403,47 @@
     border-right: none;
     border-bottom: 1px solid #e1e4f0;
   }
+  /* On a narrow screen the sidebar becomes a compact header, so the page itself starts on the first screen instead of below a 240 px photo
+     and a tall menu: a small photo beside the name and role, the four sections in one row of full-height buttons, then the contact button. */
+  .about__side {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+    padding: 16px 16px 14px;
+  }
+  .about__photo {
+    grid-row: 1 / span 2;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+  }
+  .about__name {
+    align-self: end;
+  }
+  .about__role {
+    margin: 0;
+    align-self: start;
+  }
+  .about__nav {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin: 14px 0 0;
+  }
+  .about__nav button {
+    min-height: 44px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .about__cta {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+  .about__cta .about__btn {
+    min-height: 44px;
+  }
 }
 
 /* ---------- full-screen mode: full-screen windows, no dragging, a compact dock ----------
@@ -1417,6 +1458,14 @@
   width: calc(100 * var(--vw, 1vw)) !important;
   height: calc(calc(100 * var(--vh, 1vh)) - 28px - 92px) !important;
   border-radius: 0;
+}
+/* in full-screen mode (touch included) the window buttons get a larger clickable area: 32 px, with the dots 32 px apart; the dots stay 12 px */
+.full-ui .win__lights {
+  gap: 20px;
+}
+.full-ui .light::after {
+  width: 32px;
+  height: 32px;
 }
 .full-ui .dock {
   gap: 6px;
