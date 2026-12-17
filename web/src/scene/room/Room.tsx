@@ -39,6 +39,36 @@ function plasterBump(): THREE.CanvasTexture {
   return t
 }
 
+/** Paint is never evenly glossy: broad, faint patches of slightly different roughness that tile without a seam. Data, not colour. */
+function plasterRoughness(): THREE.CanvasTexture {
+  const S = 128
+  const c = canvas(S, S)
+  const ctx = c.getContext('2d')!
+  const rand = seeded(11)
+  ctx.fillStyle = 'rgb(232,232,232)'
+  ctx.fillRect(0, 0, S, S)
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * S
+    const y = rand() * S
+    const r = 14 + rand() * 30
+    const v = rand() < 0.5 ? 204 : 255
+    // drawn at nine offsets, so a patch that crosses an edge continues on the other side
+    for (let ox = -S; ox <= S; ox += S) {
+      for (let oy = -S; oy <= S; oy += S) {
+        const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r)
+        g.addColorStop(0, `rgba(${v},${v},${v},0.5)`)
+        g.addColorStop(1, `rgba(${v},${v},${v},0)`)
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, S, S)
+      }
+    }
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(10, 7)
+  return t
+}
+
 /** What can be heard outside at this moment: crickets at night, sparrows from first light until late morning, otherwise nothing. */
 function soundsOutside(date: Date): AmbienceKind | null {
   const s = skyAt(date)
@@ -51,6 +81,7 @@ export default function Room({ env, curtains, windowLook }: { env: THREE.Texture
   const stuff = useMemo(() => {
     const sky = createSkyMaterial()
     const bump = plasterBump()
+    const patchy = plasterRoughness()
     const planks = floorTexture()
     planks.repeat.set((WALL_X - LEFT_X) / 4.8, (FRONT_Z - WALL_Z) / 4.8) // each tile is four boards wide
     const fh = WIN.y1 - WIN.y0
@@ -58,7 +89,8 @@ export default function Room({ env, curtains, windowLook }: { env: THREE.Texture
     return {
       sky,
       bump,
-      wall: new THREE.MeshStandardMaterial({ color: '#b3b0a7', roughness: 0.9, metalness: 0, bumpMap: bump, bumpScale: 0.6, envMap: env, envMapIntensity: 0.25 }),
+      patchy,
+      wall: new THREE.MeshStandardMaterial({ color: '#b3b0a7', roughness: 1, roughnessMap: patchy, metalness: 0, bumpMap: bump, bumpScale: 0.6, envMap: env, envMapIntensity: 0.25 }),
       planks,
       floor: new THREE.MeshPhysicalMaterial({ map: planks, bumpMap: planks, bumpScale: 0.3, roughness: 0.55, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMap: env, envMapIntensity: 0.35 }), // a light oak floor, so the space under the desk is not a dark pit
       skirting: new THREE.MeshStandardMaterial({ color: '#d9d6cd', roughness: 0.5, metalness: 0 }),
@@ -101,6 +133,7 @@ export default function Room({ env, curtains, windowLook }: { env: THREE.Texture
   useEffect(() => () => {
     stuff.sky.dispose() // the sky is a shader material
     stuff.bump.dispose()
+    stuff.patchy.dispose()
     stuff.planks.dispose()
     ;[stuff.wall, stuff.floor, stuff.skirting, stuff.frame, stuff.glass, stuff.latch, stuff.barH, stuff.barV, stuff.mullion, stuff.transom, stuff.sill, stuff.handle, stuff.pane, stuff.skyPlane].forEach((m) => m.dispose())
   }, [stuff])

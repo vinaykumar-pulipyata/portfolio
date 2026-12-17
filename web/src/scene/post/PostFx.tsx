@@ -5,11 +5,13 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { FocusPass } from './FocusPass'
+import { focusState } from './focus'
 
-// A restrained finishing pass for the room: a light bloom on what is really brighter than white (the lamp, the lit glass), the
-// tone mapping and colour conversion the renderer would have done itself, and a very fine film grain. Nothing else: no depth of
-// field and no ambient occlusion pass, which cost a lot for little on a lit desk this close to the camera.
+// A restrained finishing pass for the room: the tone mapping and colour conversion the renderer would have done itself, a very fine film
+// grain, and a depth of field that is only drawn while the camera moves in on the laptop (focus.ts). There is no bloom: the wall lamp lights
+// the wall at values far above white, so any bloom turned the evening room into a white haze and washed out the notes. No ambient occlusion
+// pass either, which costs a lot for little on a lit desk this close to the camera.
 //
 // It takes over the render (a useFrame with a priority above 0 turns R3F's own render off), so there is still one loop. If the
 // frame rate stays low it switches itself off for good and the scene is drawn directly, as before. `?post=off` skips it, for A/B shots.
@@ -30,7 +32,6 @@ const GrainShader = {
     }`,
 }
 
-const BLOOM = { strength: 0.14, radius: 0.5, threshold: 1.5 }
 const SLOW = 1 / 30 // below about 30 fps for a while: give up the post pass
 
 export default function PostFx() {
@@ -45,6 +46,7 @@ export default function PostFx() {
   useEffect(() => {
     rig?.composer.setPixelRatio(gl.getPixelRatio())
     rig?.composer.setSize(size.width, size.height)
+    rig?.focus.setSize(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio())
   }, [rig, gl, size.width, size.height])
 
   const setDpr = useThree((s) => s.setDpr)
@@ -71,12 +73,14 @@ function step(rig: Rig | null, dt: number, gl: THREE.WebGLRenderer, scene: THREE
     return
   }
   rig.grain.uniforms.uTime.value = rig.still ? 0 : performance.now() / 1000
+  rig.focus.set(rig.still ? 0 : focusState.amount, focusState.distance)
   rig.composer.render(dt)
 }
 
 interface Rig {
   composer: EffectComposer
   grain: ShaderPass
+  focus: FocusPass
   on: boolean
   still: boolean
   avg: number
@@ -87,22 +91,24 @@ interface Rig {
 function useRig(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, off: boolean): Rig | null {
   const rig = useMemo<Rig | null>(() => {
     if (off) return null
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) })
     const composer = new EffectComposer(gl, target)
     composer.addPass(new RenderPass(scene, camera))
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM.strength, BLOOM.radius, BLOOM.threshold)
-    composer.addPass(bloom)
+    const focus = new FocusPass(camera as THREE.PerspectiveCamera)
+    focus.enabled = false
+    composer.addPass(focus)
     composer.addPass(new OutputPass())
     const grain = new ShaderPass(GrainShader)
     composer.addPass(grain)
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches // the grain holds still
-    return { composer, grain, on: true, still, avg: 1 / 60, frames: 0, slow: 0 }
+    return { composer, grain, focus, on: true, still, avg: 1 / 60, frames: 0, slow: 0 }
   }, [gl, scene, camera, off])
 
   useEffect(
     () => () => {
       rig?.composer.renderTarget1.dispose()
       rig?.composer.renderTarget2.dispose()
+      rig?.focus.dispose()
       rig?.composer.dispose()
     },
     [rig],

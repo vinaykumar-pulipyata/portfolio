@@ -24,6 +24,7 @@ import Room from './room/Room'
 import StickyNotes from './room/StickyNotes'
 import QuestionBlockLight from './room/QuestionBlockLight'
 import PostFx from './post/PostFx'
+import { focusState } from './post/focus'
 import WallAO from './room/WallAO'
 import DustMotes from './room/DustMotes'
 import { newLed, type LedState } from './room/ledState'
@@ -89,7 +90,7 @@ function applyLidState(h: LaptopHandles, glow: THREE.PointLight | null, angle: n
   const on = smoothstep(0.08, 0.3, clamp01(lidP)) // the screen wakes as the lid passes about 9 to 32 degrees
   if (h.lid.current) h.lid.current.rotation.x = -angle
   h.screen.current?.color.setScalar(on)
-  if (h.well.current) h.well.current.emissiveIntensity = 0.55 * on // keyboard backlight leaking between the caps
+  if (h.well.current) h.well.current.emissiveIntensity = 0.12 * on // keyboard backlight leaking between the caps
   h.led.current?.color.setRGB(0.15 * on, 1 * on, 0.35 * on) // camera indicator
   if (h.glass.current) h.glass.current.opacity = 0.12 * (1 - camP) // fades out so the hand-off to the title screen is clean
   if (glow) {
@@ -203,6 +204,9 @@ function Rig({
       onOpened()
     } else if (eg.camT < 1) eg.signalled = false
     applyLidState(handles, glow.current, angle, lidShown, camP, poses.center, poses.normal)
+    // a rack focus on the way in to the laptop's screen and on the way back: the room softens in the middle of the move and is sharp at both ends
+    focusState.amount = reduced ? 0 : Math.sin(Math.PI * camP) * 0.9
+    focusState.distance = camera.position.distanceTo(poses.center)
 
     // the walk: along the middle of the room toward the window, at eye height, with a faint footstep bob
     from.set(WALL_X - PAUSE_DIST - WALK_BACK * (1 - walkE), EYE, START_Z + (PAUSE_Z - START_Z) * walkE)
@@ -333,6 +337,7 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
       <QuestionBlockLight state={led} />
       <Clock env={envTarget.texture} pick={pick} />
       <CoffeeCup env={envTarget.texture} />
+      <ContactBlobs blobs={[{ x: 2.7, y: 0.012, z: 0.95, w: 1.7, d: 1.7, opacity: 0.5 }]} /> {/* under the coaster */}
       <EarbudsCase env={envTarget.texture} />
       {/* the Seiko on its stand behind the earbuds: it keeps real time; a click brings it to the middle of the view (3D view or exploded view) */}
       <DeskWatch env={envTarget.texture} held={watchHeld} rivals={[pearl, tumbler, pick, phone]} />
