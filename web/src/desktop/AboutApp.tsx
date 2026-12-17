@@ -64,6 +64,7 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
     const rows = Array.from(ol.querySelectorAll<HTMLElement>('.tl__item'))
     const START = 215 // blue
     const SPAN = 175 // ...through purple and pink to orange
+    const TRAIL = 150 // px of coloured line kept behind the reading point; the rest above it is rolled away
     const hueAt = (f: number) => (START + SPAN * f) % 360
     let raf = 0
 
@@ -128,6 +129,10 @@ function Timeline({ items }: { items: TimelineEntry[] }) {
       const p = len ? Math.min(1, Math.max(0, (y - top) / len)) : 0 // how far along the pipe
       ol.style.setProperty('--tl-p', (p * 100).toFixed(2))
       ol.style.setProperty('--tl-hue', hueAt(p).toFixed(1))
+      // Roll-up: the read part of the line is rolled away from the top, leaving only a short trail behind
+      // the reading point. Scrolling back up unrolls it.
+      const trail = len ? Math.min(100, (TRAIL / len) * 100) : 100
+      ol.style.setProperty('--tl-roll', Math.max(0, p * 100 - trail).toFixed(2))
       rows.forEach((li, i) => li.classList.toggle('tl__item--passed', centres[i] <= y + 0.5))
     }
     const schedule = () => {
