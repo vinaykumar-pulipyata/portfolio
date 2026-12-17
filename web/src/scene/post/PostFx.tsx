@@ -47,13 +47,14 @@ export default function PostFx() {
     rig?.composer.setSize(size.width, size.height)
   }, [rig, gl, size.width, size.height])
 
-  useFrame((_, dt) => step(rig, dt, gl, scene, camera), 1)
+  const setDpr = useThree((s) => s.setDpr)
+  useFrame((_, dt) => step(rig, dt, gl, scene, camera, setDpr), 1)
 
   return null
 }
 
 /** One frame (a plain function: it runs every frame and changes the rig). */
-function step(rig: Rig | null, dt: number, gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+function step(rig: Rig | null, dt: number, gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, setDpr: (dpr: number) => void) {
   if (!rig || !rig.on) {
     gl.render(scene, camera)
     return
@@ -63,7 +64,9 @@ function step(rig: Rig | null, dt: number, gl: THREE.WebGLRenderer, scene: THREE
   rig.frames++
   rig.slow = rig.frames > 180 && rig.avg > SLOW ? rig.slow + 1 : 0
   if (rig.slow > 120) {
+    // still slow: give up the pass, and draw the room at a lower pixel density too (one step down, once; it never flips back and forth)
     rig.on = false
+    setDpr(Math.min(gl.getPixelRatio(), 1.25))
     gl.render(scene, camera)
     return
   }

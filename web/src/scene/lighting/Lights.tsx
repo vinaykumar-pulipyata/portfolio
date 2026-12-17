@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { CurtainState } from '../room/curtainState'
@@ -28,6 +28,8 @@ const FILL_A = 10
 const FILL_B = 9
 
 const SUN_DISTANCE = 45
+/** How often the sun's shadow map is redrawn (seconds). */
+const SUN_SHADOW_EVERY = 0.25
 
 /** Tint the lights to the time of day (a plain function, so the component never mutates what it holds). */
 function tint({ hemi, key, sun }: Rig) {
@@ -54,8 +56,25 @@ export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.
   const lamp = useRef<THREE.PointLight>(null)
   const last = useRef(-1)
   const gl = useThree((s) => s.gl)
+  const sunAge = useRef(0) // seconds since the sun's shadow map was last drawn
+  const lastOpen = useRef(-1)
 
-  useFrame(() => {
+  // The sun's shadow map covers the whole room and only matters on the floor and the chair, so it is redrawn a few times a second, not every
+  // frame (it is the larger of the two shadow passes). It is also redrawn the moment the curtains move, since they are what shades the room.
+  useEffect(() => {
+    const light = sun.current
+    if (!light) return
+    light.shadow.autoUpdate = false
+    light.shadow.needsUpdate = true
+  }, [])
+
+  useFrame((_, dt) => {
+    sunAge.current += dt
+    if (sun.current && (sunAge.current > SUN_SHADOW_EVERY || Math.abs(curtains.current.value - lastOpen.current) > 0.002)) {
+      sun.current.shadow.needsUpdate = true
+      sunAge.current = 0
+    }
+    lastOpen.current = curtains.current.value
     const open = curtains.current.value
     const lampOn = led.current.value // 0 to 1: how lit the wall lamp is
     const lit = Math.max(open, lampOn) // a room is bright if the daylight is let in or the lamp is on
