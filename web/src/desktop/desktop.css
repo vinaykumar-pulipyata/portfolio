@@ -624,7 +624,11 @@
 .about__nav button:hover,
 .about__nav button:focus-visible {
   background: rgba(23, 103, 238, 0.12);
-  outline: none;
+}
+/* the tint alone is too faint to find with the keyboard: a ring that stays inside the button (so the sidebar does not clip it) */
+.about__nav button:focus-visible {
+  outline: 2px solid #1767ee;
+  outline-offset: -2px;
 }
 .about__nav button[aria-current='true'] {
   background: #1767ee;
@@ -1370,7 +1374,10 @@
 .project__link:focus-visible {
   transform: translateY(-2px);
   box-shadow: 0 10px 20px -6px rgba(24, 23, 23, 0.55);
-  outline: none;
+}
+.project__link:focus-visible {
+  outline: 2px solid #1767ee;
+  outline-offset: 3px;
 }
 
 /* ---------- phones: denser timeline ---------- */
