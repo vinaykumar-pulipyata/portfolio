@@ -268,8 +268,8 @@ export function build(env: THREE.Texture) {
     rise: 0.025 + rand() * 0.05,
   }))
   const bubbles = [...foam, ...suspended]
-  const bubbleGeo = keep(new THREE.SphereGeometry(1, 12, 9))
-  const dropletGeo = keep(new THREE.SphereGeometry(1, 10, 8))
+  const bubbleGeo = keep(new THREE.SphereGeometry(1, 8, 6)) // 80 triangles, not 192: a bubble is a few pixels across
+  const dropletGeo = keep(new THREE.SphereGeometry(1, 8, 6))
   const droplets = Array.from({ length: 46 }, () => {
     const front = rand() < 0.5
     return { x: (rand() - 0.5) * (iw - 0.3), y: 2.6 + rand() * 1.7, z: front ? id / 2 - 0.003 : -id / 2 + 0.003, r: 0.01 + rand() * rand() * 0.042 }
