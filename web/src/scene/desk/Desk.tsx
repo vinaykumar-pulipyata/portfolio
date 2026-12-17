@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BASE } from '../laptop/dims'
 import { LAPTOP_X, SETUP_Z, WALL_Z } from '../room/wallConst'
-import { contactShadowTexture, woodTexture } from './textures'
+import { contactShadowTexture, woodRoughness, woodTexture } from './textures'
 
 // A floating walnut desk, fixed straight to the left wall: no legs. 112 cm wide, 62 cm deep, 3 cm thick.
 const X0 = -6.2
@@ -16,18 +16,22 @@ export default function Desk({ env }: { env: THREE.Texture }) {
   const stuff = useMemo(() => {
     const wood = woodTexture()
     wood.repeat.set(2.0, 1.1)
+    const rough = woodRoughness()
+    rough.repeat.set(2.0, 1.1)
     return {
       wood,
+      rough,
       blob: contactShadowTexture(),
       top: new RoundedBoxGeometry(TOP.w, TOP.t, TOP.d, 4, 0.06),
       // two flat steel cleats fixing the slab to the wall: they sit behind it and are hidden from the front
       cleat: new THREE.BoxGeometry(2.4, 0.5, 0.14),
-      topMat: new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 0.8, roughness: 0.55, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45, envMap: env, envMapIntensity: 0.35 }),
+      topMat: new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 0.8, roughnessMap: rough, roughness: 0.9, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.45, envMap: env, envMapIntensity: 0.35 }),
       cleatMat: new THREE.MeshStandardMaterial({ color: '#1a1a1c', roughness: 0.5, metalness: 0.8 }),
     }
   }, [env])
   useEffect(() => () => {
     stuff.wood.dispose()
+    stuff.rough.dispose()
     stuff.blob.dispose()
     ;[stuff.top, stuff.cleat, stuff.topMat, stuff.cleatMat].forEach((x) => x.dispose())
   }, [stuff])

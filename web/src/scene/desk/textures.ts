@@ -32,6 +32,36 @@ export function woodTexture(): CanvasTexture {
   return t
 }
 
+/**
+ * How rough the walnut is, point by point: the open pores along the dark grain lines are rougher, the pale streaks are smoother and polished.
+ * It replays the colour map's random line sequence (same seed and draw order), so the roughness follows the same grain. Data, not colour.
+ */
+export function woodRoughness(): CanvasTexture {
+  const size = 512
+  const c = canvas(size, size)
+  const ctx = c.getContext('2d')!
+  const rand = seeded(23)
+  ctx.fillStyle = 'rgb(150,150,150)'
+  ctx.fillRect(0, 0, size, size)
+  for (let i = 0; i < 160; i++) {
+    const x = rand() * size
+    const dark = rand() < 0.6
+    const a = 0.05 + rand() * 0.14 // (the colour map draws the pale streaks with a different alpha range; the order of the draws is what matters)
+    const lw = 0.6 + rand() * 3
+    const wobble = 2 + rand() * 6
+    ctx.strokeStyle = dark ? `rgba(205,205,205,${Math.min(0.9, a * 3.2)})` : `rgba(105,105,105,${Math.min(0.9, a * 3.2)})`
+    ctx.lineWidth = lw
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    for (let y = 0; y <= size; y += 32) ctx.lineTo(x + Math.sin(y * 0.021 + i) * wobble, y)
+    ctx.stroke()
+  }
+  const t = new CanvasTexture(c)
+  t.wrapS = t.wrapT = RepeatWrapping
+  t.anisotropy = 4
+  return t
+}
+
 /** Soft elliptical shadow that grounds the laptop on the desk. Alpha only. */
 export function contactShadowTexture(): CanvasTexture {
   const c = canvas(256, 256)

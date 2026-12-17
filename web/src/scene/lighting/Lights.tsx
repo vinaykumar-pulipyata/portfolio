@@ -58,32 +58,39 @@ export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.
   const gl = useThree((s) => s.gl)
   const sunAge = useRef(0) // seconds since the sun's shadow map was last drawn
   const lastOpen = useRef(-1)
+  const frame = useRef(0)
+  const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current
 
   // The sun's shadow map covers the whole room and only matters on the floor and the chair, so it is redrawn a few times a second, not every
   // frame (it is the larger of the two shadow passes). It is also redrawn the moment the curtains move, since they are what shades the room.
   useEffect(() => {
-    const light = sun.current
-    if (!light) return
-    light.shadow.autoUpdate = false
-    light.shadow.needsUpdate = true
+    for (const light of [sun.current, key.current]) {
+      if (!light) continue
+      light.shadow.autoUpdate = false
+      light.shadow.needsUpdate = true
+    }
   }, [])
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     sunAge.current += dt
     if (sun.current && (sunAge.current > SUN_SHADOW_EVERY || Math.abs(curtains.current.value - lastOpen.current) > 0.002)) {
       sun.current.shadow.needsUpdate = true
       sunAge.current = 0
     }
     lastOpen.current = curtains.current.value
+    // the desk light's shadow map is redrawn every other frame (30 times a second at 60 fps): nothing on a desk moves fast enough to show it
+    frame.current++
+    if (key.current && frame.current % 2 === 0) key.current.shadow.needsUpdate = true
     const open = curtains.current.value
     const lampOn = led.current.value // 0 to 1: how lit the wall lamp is
     const lit = Math.max(open, lampOn) // a room is bright if the daylight is let in or the lamp is on
     if (lamp.current) lamp.current.intensity = LAMP_ROOM * lampOn
     if (sun.current) sun.current.intensity = ((sun.current.userData.base as number | undefined) ?? 3) * throughCurtains(open)
     if (hemi.current) hemi.current.intensity = ((hemi.current.userData.base as number | undefined) ?? 0.3) * roomLight(lit)
-    if (key.current) key.current.intensity = ((key.current.userData.base as number | undefined) ?? 1.3) * roomLight(lit)
-    if (fillA.current) fillA.current.intensity = FILL_A * roomLight(lit)
-    if (fillB.current) fillB.current.intensity = FILL_B * roomLight(lit)
+    const drift = reduced ? 1 : 1 + 0.014 * Math.sin(state.clock.elapsedTime * 0.17) + 0.009 * Math.sin(state.clock.elapsedTime * 0.43 + 1) // the light breathes a little (about 2%), as a room's does
+    if (key.current) key.current.intensity = ((key.current.userData.base as number | undefined) ?? 1.3) * roomLight(lit) * drift
+    if (fillA.current) fillA.current.intensity = FILL_A * roomLight(lit) * drift
+    if (fillB.current) fillB.current.intensity = FILL_B * roomLight(lit) * drift
     setExposure(gl, exposure(lit))
     const slot = Math.floor(Date.now() / 20000) // the light changes slowly: retint every 20 s
     if (slot === last.current || !hemi.current || !key.current || !sun.current) return

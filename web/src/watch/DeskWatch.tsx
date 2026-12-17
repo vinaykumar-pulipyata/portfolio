@@ -4,10 +4,18 @@ import * as THREE from 'three'
 import { buildWatch } from './build'
 import { updateClock } from './clock'
 import { MM, REST_POS } from './deskPlacement'
+import type { ComponentRegistry } from './registry'
 import { dragBy, newWatchSim, startDrag, stepWatch } from './deskCarry'
 import WatchStand from './WatchStand'
 import { watchUi } from './watchUi'
 import { stopWatchSound, syncWatchSound } from './watchSound'
+
+/** Show or hide the movement's parts (a plain function: it changes the scene's objects). Only does anything when the answer changes. */
+function showMovement(registry: ComponentRegistry, on: boolean, shown: { current: boolean }) {
+  if (on === shown.current) return
+  shown.current = on
+  for (const c of registry.inGroup('movement')) c.object.visible = on
+}
 
 const release = (r: RefObject<boolean>) => {
   r.current = false
@@ -30,6 +38,7 @@ export default function DeskWatch({ env, held, rivals }: { env: THREE.Texture; h
   const stand = useRef<THREE.Group>(null)
   const sim = useMemo(() => newWatchSim(), [])
   const down = useRef<{ x: number; y: number } | null>(null)
+  const shown = useRef(true) // whether the movement is currently drawn
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -62,6 +71,8 @@ export default function DeskWatch({ env, held, rivals }: { env: THREE.Texture; h
     stepWatch(sim, root.current, stand.current, watch.registry, held.current, watchUi.get().view === 'exploded', state.camera, Math.min(delta, 0.05))
     syncWatchSound(held.current, sim.h, sim.p)
     updateClock(watch, new Date())
+    // the movement is inside the case: while the watch rests on its stand nothing of it can be seen, so it is not drawn
+    showMovement(watch.registry, held.current || sim.h > 0.001, shown)
   })
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
