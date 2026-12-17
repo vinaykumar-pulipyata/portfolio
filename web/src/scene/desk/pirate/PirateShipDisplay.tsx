@@ -17,6 +17,7 @@ export default function PirateShipDisplay({ env, held, rest, restScale, restYaw 
   const d = useMemo(() => build(env), [env])
   useEffect(() => () => d.dispose(), [d])
   const sim = useMemo(() => newSim(), [])
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   const root = useRef<THREE.Group>(null)
   const tmp = useMemo(() => newCarry(rest, restYaw), [rest, restYaw])
   const stopOcean = useRef<(() => void) | null>(null)
@@ -39,8 +40,9 @@ export default function PirateShipDisplay({ env, held, rest, restScale, restYaw 
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const t = state.clock.elapsedTime
-    stepShip(sim, t, dt)
+    // with reduced motion the sea and the ship hold still (time stops at 0); carrying the case to the middle of the view still works
+    const t = reduced ? 0 : state.clock.elapsedTime
+    stepShip(sim, t, reduced ? 0 : dt)
     updateWater(d, sim, t)
     syncOcean(stopOcean, held.current)
     if (root.current) carry(root.current, tmp, held.current, state.camera, restScale, dt)

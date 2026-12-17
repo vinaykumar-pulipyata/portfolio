@@ -77,7 +77,7 @@ function useNetwork() {
 
 function WifiIcon({ online }: { online: boolean }) {
   return (
-    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity={online ? 1 : 0.4}>
+    <svg aria-hidden="true" width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity={online ? 1 : 0.4}>
       <path d="M1 4.2a10 10 0 0 1 14 0" />
       <path d="M3.5 6.8a6.5 6.5 0 0 1 9 0" />
       <path d="M6 9.2a3 3 0 0 1 4 0" />
@@ -104,6 +104,8 @@ export default function MenuBar() {
         <span
           className="menubar__status"
           title={net.online ? `Online${net.detail ? ` · ${net.detail}` : ''}` : 'Offline'}
+          role="img"
+          aria-label={net.online ? `Online${net.detail ? `, ${net.detail}` : ''}` : 'Offline'}
         >
           <WifiIcon online={net.online} />
         </span>

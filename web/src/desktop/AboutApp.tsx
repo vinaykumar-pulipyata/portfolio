@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { about } from '../config/about'
 import { profile } from '../config/profile'
 import { useDesktop } from './DesktopContext'
@@ -220,6 +220,7 @@ const educationItems: TimelineEntry[] = about.education.map((e) => ({
 
 /** About app: fixed sidebar (identity + navigation) and a content pane that shows one view at a time. */
 export default function AboutApp() {
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []) // the animated picture would play on its own, so the still one is used
   const onLaptop = useOnLaptopScreen() // the animated picture is only worth its 900 KB on the laptop's screen; a full-screen page shows a still
   const { open } = useDesktop()
   const skills = Object.entries(about.skills)
@@ -228,8 +229,8 @@ export default function AboutApp() {
   return (
     <div className="about">
       <aside className="about__side">
-        <img className="about__photo" src={onLaptop ? about.photo : about.photoStill} alt={profile.name} width={240} height={240} draggable={false} />
-        <h2 className="about__name">{profile.name}</h2>
+        <img className="about__photo" src={onLaptop && !reduced ? about.photo : about.photoStill} alt={profile.name} width={240} height={240} draggable={false} />
+        <h1 className="about__name">{profile.name}</h1>
         <p className="about__role">{profile.role}</p>
 
         <nav className="about__nav" aria-label="About sections">
@@ -254,7 +255,7 @@ export default function AboutApp() {
       <article className="about__main" key={view}>
         {view === 'welcome' && (
           <section id="about-welcome" className="about__section">
-            <h1 className="about__welcome">Welcome</h1>
+            <h2 className="about__welcome">Welcome</h2>
             <p className="about__hello">I’m {profile.name}</p>
 
             {about.intro.map((p, i) => (
@@ -338,7 +339,7 @@ export default function AboutApp() {
 
         {view === 'story' && about.story.length > 0 && (
           <section id="about-story" className="about__section">
-            <h3>About me</h3>
+            <h2 className="about__title">About me</h2>
             {about.story.map((p, i) => (
               <p key={i} className="about__lead">{p}</p>
             ))}
@@ -347,7 +348,7 @@ export default function AboutApp() {
 
         {view === 'focus' && about.focus.length > 0 && (
           <section id="about-focus" className="about__section">
-            <h3>What I do</h3>
+            <h2 className="about__title">What I do</h2>
             <ul className="about__list">
               {about.focus.map((f) => (
                 <li key={f}>{f}</li>
@@ -358,20 +359,20 @@ export default function AboutApp() {
 
         {view === 'experience' && (
           <section id="about-experience" className="about__section">
-            <h3>Experience</h3>
+            <h2 className="about__title">Experience</h2>
             <Timeline items={[...experienceItems, ...educationItems]} />
           </section>
         )}
 
         {view === 'skills' && (
           <section id="about-skills" className="about__section">
-            <h3>Skills</h3>
+            <h2 className="about__title">Skills</h2>
             {skills.length === 0 ? (
               <p className="about__empty">Details coming soon.</p>
             ) : (
               skills.map(([group, items]) => (
                 <div key={group} className="about__skillgroup">
-                  <h4>{group}</h4>
+                  <h3 className="about__groupname">{group}</h3>
                   <ul className="skills">
                     {items.map((name) => (
                       <SkillButton key={name} name={name} />
@@ -385,7 +386,7 @@ export default function AboutApp() {
 
         {view === 'projects' && (
           <section id="about-projects" className="about__section">
-            <h3>Projects</h3>
+            <h2 className="about__title">Projects</h2>
             <ProjectsList />
           </section>
         )}

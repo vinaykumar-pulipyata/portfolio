@@ -363,6 +363,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
     <>
     <Canvas
       className="scene"
+      aria-hidden="true"
       shadows="percentage"
       camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
       onPointerMissed={() => { putDown(pick); putDown(pearl); putDown(tumbler); putDown(phone); putDown(watchHeld) }} // a click on empty space puts the clock, the ship, the Tumbler and the phone down

@@ -132,6 +132,11 @@ function sipPose(t: number, camera: THREE.Camera, restQuat: THREE.Quaternion, po
   quat.slerp(restQuat, 1 - u) // blend from the resting turn on the coaster to the held turn
 }
 
+/** Switch the steam off (a plain function: it changes the material's uniforms). */
+function silenceSteam(s: ReturnType<typeof makeStuff>) {
+  s.steamMat.uniforms.uIntensity.value = 0
+}
+
 /** Move the steam (a plain function: it runs every frame and mutates the buffers). */
 function stepSteam(s: Stuff, dt: number, level: number, scale: number, intensity: number, clock: number) {
   const age = s.steamGeo.attributes.aAge as THREE.BufferAttribute
@@ -156,6 +161,7 @@ export default function CoffeeCup({ env }: { env: THREE.Texture }) {
   const root = useRef<THREE.Group>(null)
   const coffee = useRef<THREE.Mesh>(null)
   const stuff = useMemo(() => makeStuff(env), [env])
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   const restQuat = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(0, REST_YAW, 0)), [])
   const sip = useRef({ start: -1, sipped: false, level: 1 }) // start: -1 resting, -2 a click is waiting for the next frame, otherwise when the sip began
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), quat: new THREE.Quaternion() }), [])
@@ -193,7 +199,9 @@ export default function CoffeeCup({ env }: { env: THREE.Texture }) {
     }
     if (coffee.current) coffee.current.position.y = 0.12 + 0.68 * level
     const fov = (state.camera as THREE.PerspectiveCamera).fov
-    stepSteam(stuff, Math.min(dt, 0.1), level, state.size.height / (2 * Math.tan((fov * Math.PI) / 360)), 1, state.clock.elapsedTime)
+    // with reduced motion the steam is left out: it is a loop that never ends, and it is only for looking at
+    if (reduced) silenceSteam(stuff)
+    else stepSteam(stuff, Math.min(dt, 0.1), level, state.size.height / (2 * Math.tan((fov * Math.PI) / 360)), 1, state.clock.elapsedTime)
   })
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {

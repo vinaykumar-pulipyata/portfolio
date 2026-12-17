@@ -600,6 +600,7 @@
   margin: 0;
   font-size: 21px;
   line-height: 1.2;
+  font-weight: 700;
 }
 .about__role {
   margin: 0 0 16px;
@@ -893,7 +894,8 @@
   line-height: 1.6;
   color: #333a4d;
 }
-.about__section h3 {
+.about__section h3,
+.about__title {
   margin: 0 0 14px;
   font-size: 22px;
   letter-spacing: -0.01em;
@@ -1101,7 +1103,7 @@
 .about__skillgroup {
   margin-bottom: 16px;
 }
-.about__skillgroup h4 {
+.about__skillgroup .about__groupname {
   margin: 0 0 8px;
   font-size: 12px;
   text-transform: uppercase;
