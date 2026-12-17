@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { markDone, markFailed } from '../boot/loading'
@@ -23,6 +23,7 @@ import type { CurtainState } from './room/curtainState'
 import Room from './room/Room'
 import StickyNotes from './room/StickyNotes'
 import QuestionBlockLight from './room/QuestionBlockLight'
+import AdaptiveDpr from './post/AdaptiveDpr'
 import PostFx from './post/PostFx'
 import { focusState } from './post/focus'
 import WallAO from './room/WallAO'
@@ -359,6 +360,9 @@ function Stage({ opening, walking, arrived, onWalked, onOpened, embedded, closin
 }
 
 export default function Scene({ opening, walking, arrived, onWalked, onOpened, embedded, closing, onStart }: StageProps) {
+  // The pixel density is one stable number, lowered by <AdaptiveDpr/> if the chip cannot keep up (a new `[1, 2]` array on each render made the
+  // renderer reset it to 2 every time the scene re-rendered).
+  const [dpr, setDpr] = useState(() => Math.min(2, window.devicePixelRatio || 1))
   const pearl = useRef(false) // whether the Black Pearl is brought to the middle of the view
   const tumbler = useRef(false) // whether the Tumbler is brought to the middle of the view
   const phone = useRef(false) // whether the phone is lifted off its stand and held up to scan
@@ -372,7 +376,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
       shadows="percentage"
       camera={{ fov: FOV, near: 0.1, far: 120, position: [WALL_X - PAUSE_DIST - WALK_BACK, EYE, START_Z] }}
       onPointerMissed={() => { putDown(pick); putDown(pearl); putDown(tumbler); putDown(phone); putDown(watchHeld) }} // a click on empty space puts the clock, the ship, the Tumbler and the phone down
-      dpr={[1, 2]}
+      dpr={dpr}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping // filmic roll-off keeps the window and the lamps from clipping
@@ -382,6 +386,7 @@ export default function Scene({ opening, walking, arrived, onWalked, onOpened, e
       <color attach="background" args={['#0a0c0b']} />
       <fog attach="fog" args={['#0a0c0b', 60, 140]} />
       <PostFx />
+      <AdaptiveDpr dpr={dpr} onLower={setDpr} />
       <Stage opening={opening} walking={walking} arrived={arrived} onWalked={onWalked} onOpened={onOpened} embedded={embedded} closing={closing} onStart={onStart} pick={pick} pearl={pearl} tumbler={tumbler} phone={phone} watchHeld={watchHeld} />
     </Canvas>
     <div className="scene-vignette" aria-hidden="true" />
