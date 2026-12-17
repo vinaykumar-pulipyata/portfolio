@@ -33,6 +33,14 @@ export const lidSpring = (t: number) => {
 export const startFit = (aspect: number) => Math.min(2.2, Math.max(1, 1.4 / aspect))
 
 export const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+/**
+ * The camera's ease for moving in on the laptop and back out: quintic "smootherstep", which starts and stops with no acceleration at all.
+ * Its fastest moment is 1.9 times the average speed (the cubic ease it replaces reached 3.0 times), so the move is gentler and has no jolt.
+ */
+export const easeCamera = (x: number) => {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * t * (t * (6 * t - 15) + 10)
+}
 /** A gentle sine ease: slow start, slow stop. */
 export const sineInOut = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))

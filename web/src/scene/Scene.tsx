@@ -28,7 +28,7 @@ import WallAO from './room/WallAO'
 import DustMotes from './room/DustMotes'
 import { newLed, type LedState } from './room/ledState'
 import { FLOOR_Y, LAPTOP_X, PAUSE_DIST, SETUP_Z, WALL_X, WIN_W, WIN_Z } from './room/wallConst'
-import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
+import { CAM_DUR, CAM_START, HOVER_CRACK, LID_START, PAUSE_T, SETTLE_T, TURN_T, WALK_BACK, WALK_T, WALK_TOTAL, clamp01, easeCamera, easeInOut, lidSpring, sineInOut, smoothstep, startFit } from './motion'
 import { FOV, engagedDistance } from './screenFit'
 import { writeScreenQuad } from './screenQuad'
 import { studioEnvironment } from './lighting/environment'
@@ -197,7 +197,7 @@ function Rig({
     // the camera leans in on the screen when you are at the laptop, and eases back out to the desk when you leave it
     if (opening && sinceClick >= CAM_START) eg.camT = Math.min(1, eg.camT + (dt * speed) / CAM_DUR)
     else if (!opening) eg.camT = Math.max(0, eg.camT - (dt * speed) / 1.5)
-    const camP = easeInOut(eg.camT)
+    const camP = easeCamera(eg.camT)
     if (eg.camT >= 1 && !eg.signalled) {
       eg.signalled = true
       onOpened()
