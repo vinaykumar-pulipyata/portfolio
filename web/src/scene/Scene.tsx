@@ -90,7 +90,7 @@ function applyLidState(h: LaptopHandles, glow: THREE.PointLight | null, angle: n
   const on = smoothstep(0.08, 0.3, clamp01(lidP)) // the screen wakes as the lid passes about 9 to 32 degrees
   if (h.lid.current) h.lid.current.rotation.x = -angle
   h.screen.current?.color.setScalar(on)
-  if (h.well.current) h.well.current.emissiveIntensity = 0.55 * on // keyboard backlight leaking between the caps
+  if (h.well.current) h.well.current.emissiveIntensity = 0.12 * on // keyboard backlight leaking between the caps
   h.led.current?.color.setRGB(0.15 * on, 1 * on, 0.35 * on) // camera indicator
   if (h.glass.current) h.glass.current.opacity = 0.12 * (1 - camP) // fades out so the hand-off to the title screen is clean
   if (glow) {
