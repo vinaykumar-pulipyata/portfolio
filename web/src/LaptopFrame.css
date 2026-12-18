@@ -45,6 +45,14 @@
   pointer-events: none;
   animation: laptop-hint 5s ease both;
 }
+@media (prefers-reduced-motion: reduce) {
+  .laptop-hint { animation-name: laptop-hint-still; }
+}
+@keyframes laptop-hint-still {
+  0% { opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
 @keyframes laptop-hint {
   0% { opacity: 0; transform: translateY(6px); }
   12%, 80% { opacity: 1; transform: none; }

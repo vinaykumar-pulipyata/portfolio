@@ -347,7 +347,9 @@
   transform: scale(1.35) translateY(-4px);
 }
 .dock__item:focus-visible {
-  outline: none;
+  outline: 2px solid #5b8cff;
+  outline-offset: 3px;
+  border-radius: 14px;
 }
 
 .dock__tile {
