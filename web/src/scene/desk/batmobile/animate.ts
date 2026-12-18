@@ -43,9 +43,6 @@ export const newSim = (): Sim => ({
 export const toggle = (r: { current: boolean }) => {
   r.current = !r.current
 }
-export const release = (r: { current: boolean }) => {
-  r.current = false
-}
 
 export const startDrag = (s: Sim) => {
   s.drag = 0

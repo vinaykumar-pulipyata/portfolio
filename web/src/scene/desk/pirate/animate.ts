@@ -200,9 +200,6 @@ export const newCarry = (rest: [number, number, number], yaw: number): Carry => 
 export const toggle = (r: { current: boolean }) => {
   r.current = !r.current
 }
-export const release = (r: { current: boolean }) => {
-  r.current = false
-}
 
 /** Ease the display between its place on the desk and the middle of the view (turned a little, to show its side). */
 export function carry(g: THREE.Group, c: Carry, held: boolean, camera: THREE.Camera, restScale: number, dt: number) {

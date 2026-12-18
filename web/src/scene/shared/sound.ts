@@ -277,12 +277,11 @@ interface Ambience {
   stop: () => void
 }
 
-function startNightAmbience(a: AudioContext): Ambience {
-  const master = a.createGain()
-  master.gain.value = 0
-  master.connect(a.destination)
-
-  // moving air: filtered noise, drifting slowly up and down
+/**
+ * A bed of moving air under an ambience: looping noise through a low-pass filter into `master`. With `drift` its level swells and falls
+ * slowly. Returns a function that stops it.
+ */
+function startAir(a: AudioContext, master: GainNode, { cutoff, level, drift }: { cutoff: number; level: number; drift?: { rate: number; depth: number } }): () => void {
   const len = a.sampleRate * 3
   const buf = a.createBuffer(1, len, a.sampleRate)
   const d = buf.getChannelData(0)
@@ -292,17 +291,48 @@ function startNightAmbience(a: AudioContext): Ambience {
   air.loop = true
   const lp = a.createBiquadFilter()
   lp.type = 'lowpass'
-  lp.frequency.value = 420
+  lp.frequency.value = cutoff
   const airGain = a.createGain()
-  airGain.gain.value = 0.05
-  const lfo = a.createOscillator()
-  lfo.frequency.value = 0.07
-  const lfoGain = a.createGain()
-  lfoGain.gain.value = 0.03
-  lfo.connect(lfoGain).connect(airGain.gain)
+  airGain.gain.value = level
+  let lfo: OscillatorNode | null = null
+  if (drift) {
+    lfo = a.createOscillator()
+    lfo.frequency.value = drift.rate
+    const lfoGain = a.createGain()
+    lfoGain.gain.value = drift.depth
+    lfo.connect(lfoGain).connect(airGain.gain)
+  }
   air.connect(lp).connect(airGain).connect(master)
   air.start()
-  lfo.start()
+  lfo?.start()
+  return () => {
+    air.stop()
+    lfo?.stop()
+  }
+}
+
+/** What both ambiences hand back: `setLevel` follows the curtains (quadratic: the last bit of opening is quiet), `stop` fades out and takes everything down. */
+function ambienceHandle(a: AudioContext, master: GainNode, timer: ReturnType<typeof setInterval>, stopAir: () => void): Ambience {
+  return {
+    setLevel: (v) => master.gain.setTargetAtTime(0.9 * v * v, a.currentTime, 0.7),
+    stop: () => {
+      clearInterval(timer)
+      master.gain.setTargetAtTime(0, a.currentTime, 0.1)
+      setTimeout(() => {
+        stopAir()
+        master.disconnect()
+      }, 600)
+    },
+  }
+}
+
+function startNightAmbience(a: AudioContext): Ambience {
+  const master = a.createGain()
+  master.gain.value = 0
+  master.connect(a.destination)
+
+  // moving air: filtered noise, drifting slowly up and down
+  const stopAir = startAir(a, master, { cutoff: 420, level: 0.05, drift: { rate: 0.07, depth: 0.03 } })
 
   // crickets: three voices, each a quick trill of pulses on a high note, at their own pace
   const voices = [
@@ -355,18 +385,7 @@ function startNightAmbience(a: AudioContext): Ambience {
     }
   }, 300)
 
-  return {
-    setLevel: (v) => master.gain.setTargetAtTime(0.9 * v * v, a.currentTime, 0.7), // quadratic: the curtains' last bit of opening is quiet
-    stop: () => {
-      clearInterval(timer)
-      master.gain.setTargetAtTime(0, a.currentTime, 0.1)
-      setTimeout(() => {
-        air.stop()
-        lfo.stop()
-        master.disconnect()
-      }, 600)
-    },
-  }
+  return ambienceHandle(a, master, timer, stopAir)
 }
 
 /** Morning outside the window: sparrows chattering in the trees, a little air under them. Chirps are short and a bit nasal, in small phrases. */
@@ -376,20 +395,7 @@ function startMorningAmbience(a: AudioContext): Ambience {
   master.connect(a.destination)
 
   // a light breeze
-  const len = a.sampleRate * 3
-  const buf = a.createBuffer(1, len, a.sampleRate)
-  const d = buf.getChannelData(0)
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
-  const air = a.createBufferSource()
-  air.buffer = buf
-  air.loop = true
-  const lp = a.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.frequency.value = 600
-  const airGain = a.createGain()
-  airGain.gain.value = 0.03
-  air.connect(lp).connect(airGain).connect(master)
-  air.start()
+  const stopAir = startAir(a, master, { cutoff: 600, level: 0.03 })
 
   // one chirp: a quick glide on a high note with a harsh overtone, shaped like a "cheep"
   const chirp = (t: number, base: number, vol: number) => {
@@ -439,17 +445,7 @@ function startMorningAmbience(a: AudioContext): Ambience {
     }
   }, 300)
 
-  return {
-    setLevel: (v) => master.gain.setTargetAtTime(0.9 * v * v, a.currentTime, 0.7),
-    stop: () => {
-      clearInterval(timer)
-      master.gain.setTargetAtTime(0, a.currentTime, 0.1)
-      setTimeout(() => {
-        air.stop()
-        master.disconnect()
-      }, 600)
-    },
-  }
+  return ambienceHandle(a, master, timer, stopAir)
 }
 
 export type AmbienceKind = 'night' | 'morning'

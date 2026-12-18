@@ -6,6 +6,7 @@ import { updateClock } from './clock'
 import { MM, REST_POS } from './deskPlacement'
 import type { ComponentRegistry } from './registry'
 import { dragBy, newWatchSim, startDrag, stepWatch } from './deskCarry'
+import { release, useDragToTurn, useEscapeToRelease } from '../scene/shared/held'
 import WatchStand from './WatchStand'
 import { watchUi } from './watchUi'
 import { stopWatchSound, syncWatchSound } from './watchSound'
@@ -17,9 +18,6 @@ function showMovement(registry: ComponentRegistry, on: boolean, shown: { current
   for (const c of registry.inGroup('movement')) c.object.visible = on
 }
 
-const release = (r: RefObject<boolean>) => {
-  r.current = false
-}
 const pickUp = (r: RefObject<boolean>, rivals: RefObject<boolean>[]) => {
   rivals.forEach(release)
   r.current = true
@@ -37,32 +35,10 @@ export default function DeskWatch({ env, held, rivals }: { env: THREE.Texture; h
   const root = useRef<THREE.Group>(null)
   const stand = useRef<THREE.Group>(null)
   const sim = useMemo(() => newWatchSim(), [])
-  const down = useRef<{ x: number; y: number } | null>(null)
   const shown = useRef(true) // whether the movement is currently drawn
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') release(held)
-    }
-    const move = (e: PointerEvent) => {
-      const d = down.current
-      if (!d) return
-      dragBy(sim, e.clientX - d.x, e.clientY - d.y)
-      d.x = e.clientX
-      d.y = e.clientY
-    }
-    const up = () => {
-      down.current = null
-    }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-  }, [held, sim])
+  useEscapeToRelease(held)
+  const beginDrag = useDragToTurn((dx, dy) => dragBy(sim, dx, dy))
 
   useFrame((state, delta) => {
     if (!root.current || !stand.current) return
@@ -77,7 +53,7 @@ export default function DeskWatch({ env, held, rivals }: { env: THREE.Texture; h
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     startDrag(sim)
-    if (held.current) down.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }
+    if (held.current) beginDrag(e.nativeEvent.clientX, e.nativeEvent.clientY)
   }
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
