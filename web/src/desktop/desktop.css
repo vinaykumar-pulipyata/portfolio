@@ -1088,7 +1088,6 @@
 }
 .tl__item--passed .tl__card {
   border-color: var(--c);
-  box-shadow: inset 3px 0 0 var(--c);
 }
 .tl__item--passed .tl__when strong {
   color: var(--c);
