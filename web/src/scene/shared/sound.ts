@@ -648,44 +648,6 @@ export function playCoin() {
   note(1318.51, t + 0.08, 0.4, 0.07)
 }
 
-/** A swell of water in a glass case: a low, soft rush that rises and falls, with a little gurgle in it. */
-export function playSwell() {
-  const a = audio()
-  if (!a) return
-  const t = a.currentTime
-  const len = Math.floor(a.sampleRate * 1.6)
-  const buf = a.createBuffer(1, len, a.sampleRate)
-  const d = buf.getChannelData(0)
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
-  const src = a.createBufferSource()
-  src.buffer = buf
-  const lp = a.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.frequency.setValueAtTime(300, t)
-  lp.frequency.exponentialRampToValueAtTime(1500, t + 0.6)
-  lp.frequency.exponentialRampToValueAtTime(260, t + 1.6)
-  lp.Q.value = 1.4
-  const g = a.createGain()
-  g.gain.setValueAtTime(0, t)
-  g.gain.linearRampToValueAtTime(0.2, t + 0.5)
-  g.gain.linearRampToValueAtTime(0, t + 1.6)
-  src.connect(lp).connect(g).connect(a.destination)
-  src.start(t)
-  for (const [f, at] of [[420, 0.25], [520, 0.55], [380, 0.85]] as const) {
-    const o = a.createOscillator()
-    o.type = 'sine'
-    o.frequency.setValueAtTime(f, t + at)
-    o.frequency.exponentialRampToValueAtTime(f * 1.8, t + at + 0.09)
-    const og = a.createGain()
-    og.gain.setValueAtTime(0, t + at)
-    og.gain.linearRampToValueAtTime(0.05, t + at + 0.02)
-    og.gain.exponentialRampToValueAtTime(0.0005, t + at + 0.12)
-    o.connect(og).connect(a.destination)
-    o.start(t + at)
-    o.stop(t + at + 0.14)
-  }
-}
-
 /**
  * The sea, as a loop: a deep wash of surf that swells and drains every few seconds, with a thin hiss of foam on top.
  * Returns a function that fades it out.

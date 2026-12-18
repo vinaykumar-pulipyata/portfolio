@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { canEmbed, screenRect } from './scene/screenFit'
 
 /** The window's size, kept up to date. */
-export function useWindowSize() {
+function useWindowSize() {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight })

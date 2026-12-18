@@ -13,7 +13,7 @@ const TAU = Math.PI * 2
 /** A rounded box. `segments` is how many facets round each corner: 2 for parts you can see up close, 1 (108 triangles, not 300) for small ones that are repeated many times. */
 const rbox = (w: number, h: number, d: number, r = 0.05, segments = 2) => new RoundedBoxGeometry(w, h, d, segments, Math.min(r, w / 2.2, h / 2.2, d / 2.2))
 
-export interface Wheel {
+interface Wheel {
   group: THREE.Group
   dir: number // the sign of the spin about the car's x axis that rolls it forward
 }

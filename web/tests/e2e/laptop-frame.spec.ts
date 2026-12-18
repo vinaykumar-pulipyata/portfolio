@@ -13,7 +13,7 @@ import { bootToDesktop, settleLayout, soon, UI, type Mode } from './interaction-
 //   3. once it has settled: the inline transform is gone, the computed transform is none, the page fills the window exactly and the menu bar
 //      and dock are where a full-screen page puts them
 //   4. back to the laptop size: the page is embedded again and the warp is written again
-// The two ways out are tested: narrower than 900 px, and shorter than 518 px (the height rule, EMBED_MIN_HEIGHT).
+// The two ways out are tested: narrower than 900 px, and shorter than 518 px (the height rule in screenFit.ts, 518 px).
 //
 //   RESPONSIVE=1 npx --no-install playwright test tests/e2e/laptop-frame.spec.ts --project=chromium
 

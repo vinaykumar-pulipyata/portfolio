@@ -27,23 +27,23 @@ function rng(seed: number) {
 // ---------------------------------------------------------------------------------------------
 
 /** Half the beam at station u: pointed at the bow, full amidships, narrow (but not closed) at the stern. */
-export function halfBeam(u: number): number {
+function halfBeam(u: number): number {
   const mid = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 0.8)
   const stern = 0.4 * Math.pow(1 - u, 2.2)
   return (SHIP.beam / 2) * Math.min(1, mid * 0.95 + stern)
 }
 /** The keel line: deepest amidships, rising toward the bow and the stern. */
-export function keelY(u: number): number {
+function keelY(u: number): number {
   return -SHIP.draft * (0.25 + 0.75 * Math.pow(Math.sin(Math.PI * clamp(u * 0.96 + 0.02)), 0.6))
 }
 /** The sheer line (the top of the bulwarks): low amidships, raised at the stern and a little at the bow. */
-export function sheerY(u: number): number {
+function sheerY(u: number): number {
   const stern = 0.38 * Math.pow(Math.max(0, 0.3 - u) / 0.3, 1.5)
   const bow = 0.14 * Math.pow(Math.max(0, u - 0.78) / 0.22, 1.6)
   return 0.34 + stern + bow
 }
 /** The deck's height: the main deck, a raised quarterdeck aft and a forecastle forward. */
-export function deckY(u: number): number {
+function deckY(u: number): number {
   if (u < 0.27) return 0.42
   if (u > 0.8) return 0.28
   return 0.18
@@ -51,19 +51,19 @@ export function deckY(u: number): number {
 const profile = (v: number) => Math.pow(Math.sin((Math.PI / 2) * Math.min(1, v * 1.7)), 0.85) * (1 - 0.12 * Math.max(0, v - 0.7) / 0.3)
 
 /** A point on the hull's outer skin. */
-export function hullPoint(u: number, v: number, side: 1 | -1): [number, number, number] {
+function hullPoint(u: number, v: number, side: 1 | -1): [number, number, number] {
   const k = keelY(u)
   const s = sheerY(u)
   return [-SHIP.L / 2 + u * SHIP.L, k + (s - k) * Math.pow(v, 1.1), side * halfBeam(u) * profile(v)]
 }
 /** Half the width of the hull at station u and height y (where the skin is). */
-export function widthAt(u: number, y: number): number {
+function widthAt(u: number, y: number): number {
   const k = keelY(u)
   const s = sheerY(u)
   const v = Math.pow(clamp((y - k) / (s - k)), 1 / 1.1)
   return halfBeam(u) * profile(v)
 }
-export const xAt = (u: number) => -SHIP.L / 2 + u * SHIP.L
+const xAt = (u: number) => -SHIP.L / 2 + u * SHIP.L
 
 // ---------------------------------------------------------------------------------------------
 // Collecting parts: every piece is built where it belongs, then merged per material into a few meshes.

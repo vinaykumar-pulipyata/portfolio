@@ -7,11 +7,11 @@ export const FOV = 44 // the camera's vertical field of view, degrees
 /** The size the portfolio is laid out at; it is scaled down to fit the laptop's screen. */
 export const DESIGN = { w: 1440, h: Math.round((1440 * SCREEN.h) / SCREEN.w) }
 /** Narrower windows (phones) get the portfolio full screen, as before: it would be too small to read inside the laptop. */
-export const EMBED_MIN_WIDTH = 900
+const EMBED_MIN_WIDTH = 900
 /** The share of the window's width the laptop's screen fills when you lean in: 3% of empty space either side. */
-export const SCREEN_FILL_W = 0.94
+const SCREEN_FILL_W = 0.94
 /** The most of the window's height it may fill, whatever the window's shape (so a wide window is not cropped top and bottom). */
-export const SCREEN_FILL_H_MAX = 0.96
+const SCREEN_FILL_H_MAX = 0.96
 
 /**
  * The smallest share of the design width the page may be shown at inside the laptop's screen. It is a little below the share at
@@ -19,17 +19,13 @@ export const SCREEN_FILL_H_MAX = 0.96
  * tall or less: a phone on its side), where the laptop's screen would be too small to read and the dock would not fit. Those get
  * the full-screen page instead.
  */
-export const EMBED_MIN_SCALE = 0.55
+const EMBED_MIN_SCALE = 0.55
 
 /**
- * The smallest window height the laptop's screen can be shown in: EMBED_MIN_SCALE of the design width, with the screen taking at most 96% of
- * the height (SCREEN_FILL_H_MAX) = 0.55 * 1440 / (0.96 * 292 / 183), rounded up. The CSS repeats it as `max-height: 517px` (desktop.css).
+ * Whether the laptop's screen can show the portfolio at this window size. Besides the width rule, the height rule falls out of EMBED_MIN_SCALE:
+ * the smallest window height it can be shown in is 518 px = 0.55 * 1440 / (0.96 * 292 / 183), rounded up (the screen takes at most 96% of the
+ * height, SCREEN_FILL_H_MAX). The CSS repeats it as `max-height: 517px` (desktop.css).
  */
-export const EMBED_MIN_HEIGHT = 518
-
-/** The media query for full-screen mode: the same cases in which canEmbed() is false for a window that is not too narrow (kept equal to desktop.css). */
-export const FULL_SCREEN_QUERY = `(max-width: ${EMBED_MIN_WIDTH - 1}px), (max-height: ${EMBED_MIN_HEIGHT - 1}px)`
-
 export const canEmbed = (width: number, height: number) => width >= EMBED_MIN_WIDTH && screenRect(width, height).w / DESIGN.w >= EMBED_MIN_SCALE
 
 const tanHalf = () => Math.tan((FOV * Math.PI) / 360)

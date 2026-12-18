@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 export type Mode = 'full' | 'embedded'
 
-export const STAGE = 120_000 // boot and walk-in to the closed laptop
+const STAGE = 120_000 // boot and walk-in to the closed laptop
 export const UI = 30_000
 
 /** True once `check` holds (within `timeout`), false otherwise: for facts that are recorded, not asserted. */

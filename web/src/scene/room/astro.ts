@@ -32,7 +32,7 @@ const LAT_BY_ZONE: [RegExp, number][] = [
 ]
 
 /** The longitude comes from the clock's offset from UTC (15 degrees per hour); the latitude from the time zone's region. */
-export function guessPlace(date: Date): Place {
+function guessPlace(date: Date): Place {
   let zone = ''
   try {
     zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''

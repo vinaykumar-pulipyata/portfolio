@@ -5,10 +5,10 @@ import { BASE, FOOT } from './dims'
 // Keyboard: 15 units wide, six rows, on an 18.2 mm pitch. Positions are in scene units.
 // ---------------------------------------------------------------------------------------------
 
-export const U = 18.2 * MM // key pitch
-export const KEY_GAP = 3.2 * MM // gap between caps
+const U = 18.2 * MM // key pitch
+const KEY_GAP = 3.2 * MM // gap between caps
 export const KEY_H = 3.0 * MM // cap height
-export const FN_ROW_D = 9.5 * MM // the function row is shorter
+const FN_ROW_D = 9.5 * MM // the function row is shorter
 
 export const KB = {
   w: 15 * U,

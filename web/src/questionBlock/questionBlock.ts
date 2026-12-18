@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 
 // ---- the palette: warm golden yellow, orange and amber for the shading, burnt brown for the outline ----
-export const PALETTE = {
+const PALETTE = {
   outline: '#6b2f00', // the dark burnt-orange edge round the face, the rivets, the shadow of the "?"
   shadow: '#b86a00', // the amber on the bottom and right edges
   body: '#f8b800', // the golden-yellow face
@@ -37,7 +37,7 @@ function cell(ctx: CanvasRenderingContext2D, x: number, y: number, colour: strin
 }
 
 /** Draw the question mark's cells, starting at grid cell (gx, gy). */
-export function createQuestionMark(ctx: CanvasRenderingContext2D, gx: number, gy: number, colour: string) {
+function createQuestionMark(ctx: CanvasRenderingContext2D, gx: number, gy: number, colour: string) {
   QUESTION_MARK.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) if (row[x] === '#') cell(ctx, gx + x, gy + y, colour)
   })
@@ -48,7 +48,7 @@ export function createQuestionMark(ctx: CanvasRenderingContext2D, gx: number, gy
  * amber shade along the bottom and right, the four corner rivets, and the question mark with its dark drop shadow.
  * `turns` rotates the finished face by quarter turns, so that on every side of the cube the "?" stands upright.
  */
-export function createQuestionBlockTexture(turns = 0, mipmaps = false): THREE.CanvasTexture {
+function createQuestionBlockTexture(turns = 0, mipmaps = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const ctx = canvas.getContext('2d')!
@@ -95,7 +95,7 @@ export function createQuestionBlockTexture(turns = 0, mipmaps = false): THREE.Ca
 }
 
 /** A perfect cube, sharp-edged: width, height and depth are all `size`. */
-export function createQuestionBlockGeometry(size = 1): THREE.BoxGeometry {
+function createQuestionBlockGeometry(size = 1): THREE.BoxGeometry {
   return new THREE.BoxGeometry(size, size, size)
 }
 
@@ -104,7 +104,7 @@ export function createQuestionBlockGeometry(size = 1): THREE.BoxGeometry {
  * Each has its own texture, turned so that the "?" stands upright as you look at that face with the block upright
  * (the top and the bottom have their tops toward the back of the block).
  */
-export function createMaterials(mipmaps = false): THREE.MeshStandardMaterial[] {
+function createMaterials(mipmaps = false): THREE.MeshStandardMaterial[] {
   const faceTurns = [0, 0, 0, 2, 0, 0]
   return faceTurns.map(
     (turns) =>

@@ -14,7 +14,6 @@ export const SETUP_Z = -1.0
 /** The laptop's x on the desk: 1 unit to the left of the desk's middle line. */
 export const LAPTOP_X = -1
 export const FRONT_Z = 26 // the right wall
-export const ROOM_CENTER_Z = (WALL_Z + FRONT_Z) / 2
 
 // the window, centred in the far wall
 export const WIN_W = 12

@@ -2,7 +2,7 @@ import { about } from '../config/about'
 import { profile } from '../config/profile'
 
 /** What running a command produces. The component turns `action` into side effects. */
-export const THEMES = ['green', 'amber', 'white'] as const
+const THEMES = ['green', 'amber', 'white'] as const
 export type Theme = (typeof THEMES)[number]
 export const isTheme = (v: unknown): v is Theme => THEMES.includes(v as Theme)
 
@@ -19,7 +19,7 @@ export interface CommandResult {
     | { type: 'stream'; lines: string[]; delay: number }
 }
 
-export const user = profile.name.split(' ')[0].toLowerCase()
+const user = profile.name.split(' ')[0].toLowerCase()
 export const PROMPT = `${user}@portfolio ~ %`
 
 const HELP = [
@@ -41,7 +41,7 @@ const HELP = [
   'Tip: press Tab to complete, and ↑ / ↓ for earlier commands.',
 ]
 
-export const COMMAND_NAMES = ['help', 'github', 'linkedin', 'pwd', 'date', 'echo', 'whois', './gradlew', 'resume', 'theme', 'matrix', 'clear', 'exit', 'sudo']
+const COMMAND_NAMES = ['help', 'github', 'linkedin', 'pwd', 'date', 'echo', 'whois', './gradlew', 'resume', 'theme', 'matrix', 'clear', 'exit', 'sudo']
 
 /** Tab completion: completes the command name when there is exactly one match. */
 export function complete(input: string): string {

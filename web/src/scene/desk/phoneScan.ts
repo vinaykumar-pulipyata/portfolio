@@ -6,7 +6,7 @@ import { phoneSays } from '../phoneSays'
 
 export const SCREEN_W = 264
 export const SCREEN_H = 568
-export const SENSOR = { x: SCREEN_W / 2, y: SCREEN_H - 112, r: 30 } // where the sensor is on the screen, in pixels
+const SENSOR = { x: SCREEN_W / 2, y: SCREEN_H - 112, r: 30 } // where the sensor is on the screen, in pixels
 
 const HELD_DISTANCE = 3.0
 const HELD_SCALE = 1.7
@@ -15,7 +15,7 @@ const SCAN = 1.8 // how long the scan takes
 const REFUSE = ARRIVE + SCAN // when it says no
 const ANSWER = 'Nice try, buddy! But this phone is loyal to me. 😎'
 
-export type Mode = 'idle' | 'scan' | 'denied'
+type Mode = 'idle' | 'scan' | 'denied'
 export interface PhoneSim {
   mode: Mode
   t0: number
@@ -51,7 +51,7 @@ export const newPhoneSim = (restPos: THREE.Vector3): PhoneSim => ({
 })
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-export const startScan = (s: PhoneSim, now: number) => {
+const startScan = (s: PhoneSim, now: number) => {
   s.mode = 'scan'
   s.t0 = now
 }

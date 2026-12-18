@@ -12,7 +12,6 @@ export const WALK_BACK = 20 // how far back from the desk's line the visitor ent
 export const LID_START = 0.15 // the visitor has just clicked, so the lid answers almost at once
 export const CAM_START = LID_START + 0.85 // the camera starts moving while the lid is still settling
 export const CAM_DUR = 2.3
-export const TOTAL = CAM_START + CAM_DUR
 
 /** How far the lid cracks open when the pointer rests on the closed laptop (radians, about 5 degrees). */
 export const HOVER_CRACK = (5 * Math.PI) / 180

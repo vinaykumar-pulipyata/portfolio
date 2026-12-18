@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { SCREEN } from './laptop/dims'
 import { screenQuad } from './screenQuadStore'
 
-export { screenQuad, quadToMatrix3d } from './screenQuadStore'
+export { screenQuad } from './screenQuadStore'
 
 /** Show or hide the glass cover over the display (a plain function: it mutates the material). */
 export const setCoverVisible = (m: THREE.Material, on: boolean) => {

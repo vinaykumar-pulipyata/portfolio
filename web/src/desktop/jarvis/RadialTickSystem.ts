@@ -13,7 +13,7 @@ export interface TickScale {
   size?: number
 }
 
-export const TICK = { minor: 0.035, medium: 0.09, major: 0.16, emphasis: 0.24 }
+const TICK = { minor: 0.035, medium: 0.09, major: 0.16, emphasis: 0.24 }
 
 /** The ticks of one scale, with the base circle. */
 export function buildTicks(b: LineBuilder, s: TickScale, z = 0) {

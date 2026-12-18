@@ -37,19 +37,9 @@ export function faceNormal(z: number, u: number, face: number, side: number): TH
   return n
 }
 
-/** A frame sitting on a hull face: +z out of the face, +x along the face toward higher u. Used to bolt small parts onto the hull. */
-export function frameOnFace(z: number, u: number, face: number, side: number, lift = 0): THREE.Matrix4 {
-  const n = faceNormal(z, u, face, side)
-  const p = facePoint(z, u, face, side).addScaledVector(n, lift)
-  const tu = facePoint(z, Math.min(1, u + 0.05), face, side).sub(facePoint(z, Math.max(0, u - 0.05), face, side)).normalize()
-  tu.addScaledVector(n, -tu.dot(n)).normalize()
-  const yy = new V().crossVectors(n, tu)
-  return new THREE.Matrix4().makeBasis(tu, yy, n).setPosition(p)
-}
-
 const UV = 0.14
 /** Flat-shaded geometry from triangles; each is turned to face away from `centre(point)` and given a planar UV for the surface textures. */
-export function trisToGeometry(tris: Tri[], centre: (p: THREE.Vector3) => THREE.Vector3): THREE.BufferGeometry {
+function trisToGeometry(tris: Tri[], centre: (p: THREE.Vector3) => THREE.Vector3): THREE.BufferGeometry {
   const pos: number[] = []
   const uv: number[] = []
   const n = new V()

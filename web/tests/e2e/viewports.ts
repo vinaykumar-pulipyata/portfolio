@@ -27,9 +27,6 @@ export type Viewport = {
 /** Every touch viewport uses the same pixel ratio (decision D3 in Report #15): the app caps its own ratio anyway. */
 export const TOUCH_DEVICE_SCALE_FACTOR = 2
 
-/** The smallest width the portfolio supports. */
-export const MIN_WIDTH = 390
-
 export const MATRIX: Viewport[] = [
   { name: 'phone-390', width: 390, height: 844, mode: 'full', touch: true, then: { label: 'landscape', width: 844, height: 390, mode: 'full' } },
   { name: 'phone-430', width: 430, height: 932, mode: 'full', touch: true, then: { label: 'landscape', width: 932, height: 430, mode: 'full' } },
@@ -46,11 +43,10 @@ export const MATRIX: Viewport[] = [
 /** Breakpoint probes: one boot, then the window is resized through these widths in order. 900 is the first embedded width. */
 export const BOUNDARY_WIDTHS = [700, 701, 768, 820, 899, 900]
 export const BOUNDARY_HEIGHT = 1024
-export const BOUNDARY_MODE = (width: number): Mode => (width >= 900 ? 'embedded' : 'full')
 
 /**
  * Height probes at a width that is wide enough for the laptop's screen: a window too short for it falls back to the full-screen page
- * (EMBED_MIN_HEIGHT = 518 in screenFit.ts, repeated as max-height: 517px in desktop.css). 518 is the last embedded height, 517 the first full-screen one.
+ * (the height rule in screenFit.ts, 518 px, repeated as max-height: 517px in desktop.css). 518 is the last embedded height, 517 the first full-screen one.
  */
 export const HEIGHT_PROBES = { width: 1024, heights: [600, 518, 517, 480], embedFrom: 518 }
 

@@ -7,7 +7,7 @@ import { MM } from '../shared/units'
 // legends as its texture, so the whole keyboard is a single mesh and a single texture.
 
 /** What is printed on each key, in the same order as `keyboardLayout()`: six rows, then the four arrows. */
-export const KEY_LABELS: string[] = [
+const KEY_LABELS: string[] = [
   'esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'ins', 'del',
   '`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'delete',
   'tab', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\',
