@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { carry, dragBy, newSim, release, runSequence, startDrag, toggle } from './animate'
+import { release, useDragToTurn, useEscapeToRelease } from '../../shared/held'
+import { carry, dragBy, newSim, runSequence, startDrag, toggle } from './animate'
 import { buildTumbler } from './build'
 import { stopSound } from './sound'
 import { REST, REST_YAW, SCALE } from './config'
@@ -20,13 +21,7 @@ export default function Batmobile({ env, held, rival }: { env: THREE.Texture; he
   const sim = useMemo(() => newSim(), [])
   useEffect(() => () => stopSound(sim.sfx), [sim])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') release(held)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [held])
+  useEscapeToRelease(held)
 
   useFrame((state, delta) => {
     const g = root.current
@@ -40,30 +35,11 @@ export default function Batmobile({ env, held, rival }: { env: THREE.Texture; he
   })
 
   // while the car is held, dragging on it turns it; a press that barely moves is a click and puts it down
-  const down = useRef<{ x: number; y: number } | null>(null)
+  const beginDrag = useDragToTurn((dx, dy) => dragBy(sim, dx, dy))
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     startDrag(sim)
-    if (!held.current) return
-    down.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }
+    if (held.current) beginDrag(e.nativeEvent.clientX, e.nativeEvent.clientY)
   }
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      const d = down.current
-      if (!d) return
-      dragBy(sim, e.clientX - d.x, e.clientY - d.y)
-      d.x = e.clientX
-      d.y = e.clientY
-    }
-    const up = () => {
-      down.current = null
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-  }, [sim])
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (sim.drag > 5) return // that was a drag, not a click

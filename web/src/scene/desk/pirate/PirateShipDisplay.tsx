@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { syncOcean, carry, newCarry, release, newSim, toggle, poseShip, setCausticTime, surge, stepShip, updateBubbles, updateCloth, updateWater, layoutDroplets } from './animate'
+import { useEscapeToRelease } from '../../shared/held'
+import { syncOcean, carry, newCarry, newSim, toggle, poseShip, setCausticTime, surge, stepShip, updateBubbles, updateCloth, updateWater, layoutDroplets } from './animate'
 import { BASE_H, build, FEET_H, SHIP_SCALE } from './build'
 import { TANK } from './waves'
 
@@ -26,13 +27,7 @@ export default function PirateShipDisplay({ env, held, rest, restScale, restYaw 
   const bubbles = useRef<THREE.InstancedMesh>(null)
   const drops = useRef<THREE.InstancedMesh>(null)
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') release(held)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [held])
+  useEscapeToRelease(held)
 
   useEffect(() => {
     if (drops.current) layoutDroplets(d, drops.current)

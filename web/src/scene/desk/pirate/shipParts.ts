@@ -3,6 +3,7 @@
 // The ship is about 3.6 long and 0.85 wide; the main mast is 2.6 above the deck.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { seeded } from '../../shared/random'
 
 export const SHIP = { L: 3.6, beam: 0.85, draft: 0.42 }
 
@@ -11,17 +12,6 @@ const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
-/** A small deterministic random, so the ship is the same every time. */
-function rng(seed: number) {
-  let a = seed
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 // ---------------------------------------------------------------------------------------------
 // The hull lines. u runs from the stern (0) to the bow (1); v from the keel (0) up to the sheer, the top edge (1).
 // ---------------------------------------------------------------------------------------------
@@ -270,7 +260,7 @@ const SAIL_R = 12
 
 /** Write a sail's vertex positions: top edge straight along the yard, a wider and gently curved foot, bulging forward, the foot swaying a little. */
 export function fillSail(s: SailSpec, time: number, pos: Float32Array) {
-  const r = rng(Math.floor(s.phase * 977) + 11)
+  const r = seeded(Math.floor(s.phase * 977) + 11)
   const jitter = Array.from({ length: SAIL_C + 1 }, () => (r() - 0.5) * 0.012)
   for (let i = 0; i <= SAIL_C; i++) {
     for (let j = 0; j <= SAIL_R; j++) {

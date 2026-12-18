@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { release, useEscapeToRelease } from '../shared/held'
 import { canvas } from '../shared/canvas'
 import { slab } from '../shared/slab'
 import { newPhoneSim, paintSensor, SCREEN_H, SCREEN_W, screenKey, stepPhone, type PhoneSim } from './phoneScan'
@@ -68,9 +69,6 @@ function repaintScreen(ctx: CanvasRenderingContext2D, tex: THREE.CanvasTexture, 
   tex.needsUpdate = true
 }
 
-const release = (r: RefObject<boolean>) => {
-  r.current = false
-}
 const pickUp = (r: RefObject<boolean>, others: RefObject<boolean>[]) => {
   others.forEach(release)
   r.current = true
@@ -158,13 +156,7 @@ export default function Phone({ env, position, yaw, held, others }: { env: THREE
     })
   }, [stuff])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') release(held)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [held])
+  useEscapeToRelease(held)
 
   useFrame((state, delta) => {
     if (!lean.current || !body.current) return
