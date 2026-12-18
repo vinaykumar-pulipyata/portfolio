@@ -5,6 +5,7 @@ import { iconUrls, preloadImages } from './boot/preload'
 import TitleScreen from './title/TitleScreen'
 import Desktop from './desktop/Desktop'
 import StartHint from './scene/ui/StartHint'
+import QuickLinks from './scene/ui/QuickLinks'
 import WatchViewOptions from './watch/WatchViewOptions'
 import LaptopFrame from './LaptopFrame'
 import { useEmbedded } from './useScreen'
@@ -44,8 +45,8 @@ type Stage = 'boot' | 'walk' | 'closed' | 'opening' | 'title' | 'desktop' | 'awa
 
 const OFF_MS = 2700 // the shutdown: the camera eases back (1.5 s) and the lid swings shut, then the laptop waits closed
 const OFF_PLAIN_MS = 2000 // without the 3D scene: a black screen for this long, then start-up replays
-const AWAY_MARGIN = 28 // px outside the screen the pointer must go ...
-const AWAY_AFTER_MS = 450 // ... and stay for this long, to go back to the desk
+const AWAY_MARGIN = 80 // px outside the screen the pointer must go ...
+const AWAY_AFTER_MS = 1200 // ... and stay for this long, to go back to the desk (long enough that a slip of the mouse does not end the visit)
 
 /** If the 3D scene cannot start (no WebGL, for instance), the page carries on without it instead of going blank. */
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
@@ -175,6 +176,7 @@ export default function App() {
       )}
 
       <WatchViewOptions />
+      {(stage === 'boot' || stage === 'walk' || stage === 'closed' || stage === 'away') && <QuickLinks walking={stage === 'walk'} onSkipWalk={arrive} />}
       {stage === 'boot' && <BootScreen onComplete={afterBoot} />}
       {(stage === 'closed' || stage === 'away') && <StartHint onStart={start} away={stage === 'away'} />}
       {/* the title and the desktop live on the laptop's screen; the desktop stays mounted while you are away, so its windows are kept */}

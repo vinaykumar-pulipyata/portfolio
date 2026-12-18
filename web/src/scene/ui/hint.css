@@ -91,3 +91,40 @@
     transition: none;
   }
 }
+
+/* quick links: resume, email and skip-the-walk, top left, above the boot screen and the room */
+.quick {
+  position: fixed;
+  top: clamp(14px, 3vh, 28px);
+  left: clamp(14px, 2.4vw, 32px);
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick a,
+.quick button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(241, 237, 226, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 28, 24, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #f1ede2;
+  font: 500 13px/1 -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.quick a:hover,
+.quick button:hover {
+  background: rgba(30, 42, 36, 0.7);
+  border-color: rgba(241, 237, 226, 0.45);
+}
+.quick a:focus-visible,
+.quick button:focus-visible {
+  outline: 2px solid #dfe6d3;
+  outline-offset: 3px;
+}
