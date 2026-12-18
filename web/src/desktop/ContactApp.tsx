@@ -79,7 +79,7 @@ export default function ContactApp() {
     window.location.href =
       `mailto:${profile.email}?subject=${encodeURIComponent(`Portfolio message from ${data.name}`)}` +
       `&body=${encodeURIComponent(body)}`
-    setStatus({ kind: 'sent', text: 'Opening your email app…' })
+    setStatus({ kind: 'sent', text: `Opening your email app. If nothing opens, write to ${profile.email} and paste your message.` })
   }
 
   const social: { label: string; href: string; path: string }[] = [
@@ -178,7 +178,7 @@ export default function ContactApp() {
 
       <div className="contact__actions">
         <button className="contact__send" type="submit" disabled={sending}>
-          {sending ? 'Sending…' : 'Send Message'}
+          {sending ? 'Sending…' : profile.formEndpoint ? 'Send Message' : 'Open in email app'}
         </button>
       </div>
 
