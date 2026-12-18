@@ -7,7 +7,7 @@ The site lives in [`web/`](web/).
 
 ## Experience flow
 
-1. **Boot.** The first thing on screen: terminal-style lines, each one a real step the page is doing (loading the 3D engine, building the studio lighting, textures, the laptop, its keyboard, the desk props, compiling shaders, loading icons). A line ticks only when its step has finished. Minimum 2 s, a 12 s time limit per run, Skip button. From the boot until the laptop opens, plain links at the top left offer the resume PDF and an email address, and during the walk a "Skip the walk" button puts the camera at the desk at once.
+1. **Boot.** The first thing on screen: terminal-style lines, each one a real step the page is doing (loading the 3D engine, building the studio lighting, textures, the laptop, its keyboard, the desk props, compiling shaders, loading icons). A line ticks only when its step has finished. Minimum 2 s, a 12 s time limit per run, Skip button.
 2. **The walk-in (about 5 s).** The camera starts at the room's entrance at eye level, looking toward the window (and part of the desk along the left wall), walks toward it, pauses, turns 90 degrees left and sits down in front of the desk.
 3. **At the desk.** The laptop is closed ("Click the laptop to start"; hovering cracks the lid a little). The mouse moves the view a little, slowly (the view trails the mouse by about a second). Move it to the far right edge to turn in the chair and look at the whole window; take it back over to the left of the screen to turn back to the desk.
 4. **The laptop opens.** Click it: the lid swings open, the screen wakes, and the camera leans in, stopping short so the laptop's frame stays in view.
