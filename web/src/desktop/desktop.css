@@ -71,6 +71,7 @@
 }
 
 .menubar__logo {
+  font-family: var(--font-init); /* the initials, as everywhere else */
   padding: 1px 8px;
   border-radius: 9px;
   background: #fff;

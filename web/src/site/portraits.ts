@@ -58,6 +58,8 @@ export interface Kit {
   hero: Portrait
   about: Portrait
   statement: Portrait
+  /** The whole figure at the contact form, an open hand held out toward it (the page's end cuts it off). */
+  contact: Portrait
   /** The small pointing figure beside "What I do". */
   craft: Portrait
   /** Three full-length figures. */
@@ -92,6 +94,7 @@ const whiteKit: Omit<Kit, 'all'> = {
     seatScale: 0.81,
   },
   hero: portraits.whiteStanding,
+  contact: pose('contact-white', 585, 1080, 'In white, jacket open, one hand held out in welcome'),
   about: portraits.whitePoses,
   statement: portraits.whiteWalk,
   craft: pose('crop-pointing', 260, 544, 'In white, pointing to the side with both hands'),
@@ -108,6 +111,7 @@ const blackKit: Omit<Kit, 'all'> = {
     seatMask: true,
   },
   hero: portraits.blackStanding,
+  contact: pose('contact-black', 585, 1080, 'In black, jacket open, one hand held out in welcome'),
   about: portraits.blackWalking,
   statement: portraits.armchair,
   craft: pose('crop-black-pointing', 240, 225, 'In black, pointing to the side with both hands'),

@@ -10,7 +10,7 @@
   color: #0d0d0d;
   touch-action: none; /* a finger on the lettering moves the letters, it does not scroll the page */
   /* the system font: San Francisco on Apple devices; the cover uses the same */
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Inter, Arial, sans-serif;
+  font-family: var(--font-body);
   animation: title-in 0.7s ease-out both;
 }
 @keyframes title-in {
@@ -87,7 +87,7 @@
 /* The name is set exactly as the cover sets it (the same size, the same place, "Vinay Kumar" on one line and "Pulipyata" under it), so when the title gives way
    to the cover the words do not move at all: the portrait comes up from behind them, and that is all that changes. */
 .title {
-  --f: min(calc(24 * var(--vh, 1vh)), 10.5vw, calc(10.5 * var(--vw, 1vw)));
+  --f: var(--fs-name);
   --name-top: calc(21 * var(--vh, 1vh));
 }
 .title__name {
@@ -97,10 +97,11 @@
   top: var(--name-top);
   margin: 0;
   text-align: center;
+  font-family: var(--font-head); /* the name is Sora, as the cover's is */
   font-size: var(--f);
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 0.88;
+  line-height: 1.1; /* as the cover has it: the name must not move when the cover takes over */
 }
 .title__line {
   display: flex;
@@ -116,7 +117,6 @@
 }
 @media (max-width: 899px) {
   .title {
-    --f: 10.6vw;
     --name-top: calc(11 * var(--vh, 1vh));
   }
 }
@@ -171,6 +171,7 @@
   top: 50%;
   translate: -50% -50%;
   width: max-content;
+  font-family: var(--font-init); /* the initials are Space Grotesk, as the cover's are */
   font-size: min(calc(30 * var(--vh, 1vh)), 24vw);
   font-weight: 700;
   letter-spacing: 0.04em;

@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { prepareText, reveal } from './fx'
 import { onScroll, ScrollTrigger, topInBox } from './scroll'
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -13,7 +14,6 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 export function useSiteMotion(root: RefObject<HTMLElement | null>, ids: readonly string[], mode: string) {
   const [active, setActive] = useState(ids[0])
   const [dark, setDark] = useState(false)
-  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     const el = root.current
@@ -28,8 +28,9 @@ export function useSiteMotion(root: RefObject<HTMLElement | null>, ids: readonly
     else {
       const line = () => el.clientHeight * 0.9
       for (const t of targets) {
+        if (/^H[1-6]$/.test(t.tagName)) prepareText(t) // its words wait below their lines until it is seen
         if (topInBox(el, t) - el.scrollTop < line()) {
-          t.classList.add('in') // already in view
+          reveal(t) // already in view
           continue
         }
         const st = ScrollTrigger.create({
@@ -38,7 +39,7 @@ export function useSiteMotion(root: RefObject<HTMLElement | null>, ids: readonly
           end: () => max() + 1,
           onToggle: (self) => {
             if (!self.isActive) return
-            t.classList.add('in')
+            reveal(t)
             self.kill()
           },
         })
@@ -62,13 +63,12 @@ export function useSiteMotion(root: RefObject<HTMLElement | null>, ids: readonly
       kills.push(() => st.kill())
     }
 
-    // parallax and the thin progress line: on every frame of the scroll
+    // parallax: on every frame of the scroll (the thin progress line is Motion's, see Site.tsx)
     const par = [...el.querySelectorAll<HTMLElement>('[data-par]')]
     const tick = () => {
       const box = el.getBoundingClientRect()
       const scale = el.offsetWidth ? box.width / el.offsetWidth : 1
       const mid = box.top + box.height / 2
-      setProgress(el.scrollHeight > el.clientHeight ? el.scrollTop / (el.scrollHeight - el.clientHeight) : 0)
       if (still) return
       for (const p of par) {
         const host = p.parentElement
@@ -100,5 +100,5 @@ export function useSiteMotion(root: RefObject<HTMLElement | null>, ids: readonly
     }
   }, [root, ids, mode]) // the theme swaps the pictures, so the new ones are taken in
 
-  return { active, dark, progress }
+  return { active, dark }
 }

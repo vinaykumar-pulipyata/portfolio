@@ -1,3 +1,5 @@
+import LottieIcon from '../site/LottieIcon'
+import loader from '../site/lottie/loader.json'
 import { useEffect, useRef, useState } from 'react'
 import { BOOT_TASKS, useBootStatus } from './loading'
 import { loadDeskStill, paintStill } from './sceneStill'
@@ -60,6 +62,8 @@ export default function LoadScreen({ onReady, onGone }: { onReady: () => void; o
   return (
     <main className={`load${leaving ? ' load--leaving' : ''}`} role="status" aria-label="Loading">
       <canvas className="load__desk" ref={canvas} aria-hidden="true" />
+      {/* a small ring that turns while the page loads (a Lottie) */}
+      <LottieIcon className="load__spin" data={loader} size={44} loop hideIfReduced />
     </main>
   )
 }

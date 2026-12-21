@@ -1,3 +1,5 @@
+import LottieIcon from './LottieIcon'
+import checkIcon from './lottie/check.json'
 import { useRef, useState, type FormEvent } from 'react'
 import { profile } from '../config/profile'
 
@@ -71,7 +73,7 @@ export default function ContactForm() {
       </label>
       <label className="cf__wide">
         <span>Message</span>
-        <textarea name="message" required maxLength={MAX_MESSAGE} rows={5} onChange={(e) => setCount(e.target.value.length)} />
+        <textarea name="message" required maxLength={MAX_MESSAGE} rows={4} onChange={(e) => setCount(e.target.value.length)} />
         <small>
           {count}/{MAX_MESSAGE}
         </small>
@@ -84,6 +86,7 @@ export default function ContactForm() {
         </button>
         {status.kind !== 'idle' && status.kind !== 'sending' && (
           <p className={`cf__status cf__status--${status.kind}`} role="status">
+            {status.kind === 'sent' && <LottieIcon data={checkIcon} size={28} style={{ verticalAlign: 'middle', marginRight: 8 }} />}
             {status.text}
           </p>
         )}

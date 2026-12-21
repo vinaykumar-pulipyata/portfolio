@@ -1,5 +1,42 @@
 :root {
   color-scheme: dark;
+  /* the typefaces (loaded in main.tsx): Inter for the text, Sora for the name and headings, Space Grotesk for the initials, JetBrains Mono for code */
+  --font-body: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'Sora Variable', Sora, 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-init: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  /* the type scale (a phone's sizes below): initials, name, hero subtitle, H2, H3, project titles, body, navigation, buttons, tags, small text, footer, code */
+  --fs-logo: 32px;
+  --fs-name: 64px;
+  --fs-sub: 24px;
+  --fs-h2: 40px;
+  --fs-h3: 24px;
+  --fs-proj: 22px;
+  --fs-body: 16px;
+  --fs-nav: 15px;
+  --fs-btn: 15px;
+  --fs-tag: 13px;
+  --fs-small: 14px;
+  --fs-foot: 13px;
+  --fs-code: 14px;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+@media (max-width: 899px) {
+  :root {
+    --fs-logo: 26px;
+    --fs-name: 40px;
+    --fs-sub: 18px;
+    --fs-h2: 30px;
+    --fs-h3: 21px;
+    --fs-proj: 19px;
+    --fs-body: 15px;
+    --fs-nav: 14px;
+    --fs-btn: 14px;
+    --fs-tag: 12px;
+    --fs-small: 13px;
+    --fs-foot: 12px;
+    --fs-code: 13px;
+  }
 }
 
 * {

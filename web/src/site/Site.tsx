@@ -13,6 +13,10 @@ import Statement from './sections/Statement'
 import Work from './sections/Work'
 import World from './sections/World'
 import Sky from './Sky'
+import { animate, scroll } from 'motion'
+import { hoverEffects } from './fx'
+import LottieIcon, { type LottieControl } from './LottieIcon'
+import logoRing from './lottie/logo-ring.json'
 import { scrollToTop, startSmoothScroll, topInBox } from './scroll'
 import { useSiteMotion } from './useSiteMotion'
 import './site.css'
@@ -23,13 +27,16 @@ import './site.css'
  */
 const HERO_ONLY = false
 
+/** Set this to true to bring back "my world" (the Travelling and Photography sections, with the line that introduces them). They are left out for now. */
+const SHOW_WORLD = false
+
 
 const NAV = [
   { id: 'journey', label: 'Experience' },
-  { id: 'world', label: 'World' },
+  ...(SHOW_WORLD ? [{ id: 'world', label: 'World' }] : []),
   { id: 'work', label: 'Work' },
   { id: 'contact', label: 'Contact' },
-] as const
+]
 const IDS = ['top', 'journey', 'world', 'craft', 'work', 'statement', 'contact'] as const
 
 /**
@@ -39,7 +46,9 @@ const IDS = ['top', 'journey', 'world', 'craft', 'work', 'statement', 'contact']
 export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState<Mode>('white') // always the white theme on arrival: the title it follows is white
-  const { active, progress } = useSiteMotion(root, IDS, mode)
+  const { active } = useSiteMotion(root, IDS, mode)
+  const bar = useRef<HTMLSpanElement>(null)
+  const ring = useRef<LottieControl>(null)
   const [menu, setMenu] = useState(false)
   const kit = kits[mode]
   const [venom, setVenom] = useState<Mode | null>(null) // the mode the symbiote is turning the portrait into, while it plays
@@ -91,6 +100,20 @@ export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
     root.current?.focus({ preventScroll: true }) // the arrow keys, space and page keys scroll it
   }, [])
 
+  // The thin progress line along the top is Motion's scroll(): it is tied to the box's scroll and drawn without the page being rendered again; the buttons, pills and
+  // links lift under the pointer (Motion's hover)
+  useEffect(() => {
+    const box = root.current
+    const line = bar.current
+    if (!box || !line) return
+    const stopLine = scroll(animate(line, { scaleX: [0, 1] }, { ease: 'linear' }), { container: box })
+    const stopHover = hoverEffects(box)
+    return () => {
+      stopLine()
+      stopHover()
+    }
+  }, [])
+
   // Lenis smooths the wheel and trackpad on the page's box; GSAP's ScrollTrigger follows it (scroll.ts)
   useEffect(() => (root.current ? startSmoothScroll(root.current) : undefined), [])
 
@@ -115,10 +138,12 @@ export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
       <Sky on night={(venom ?? mode) === 'black'} sweep={sweep} />
     </div>
     <div className="site" ref={root} tabIndex={-1} data-mode={mode}>
-      <span className="progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
+      <span className="progress" ref={bar} aria-hidden="true" />
       <header className={`bar${menu ? ' bar--open' : ''}`}>
-        <a className="bar__mark" href="#top" onClick={link('top')} aria-label={`${profile.name}, back to the top`}>
+        <a className="bar__mark" href="#top" onClick={link('top')} aria-label={`${profile.name}, back to the top`} onMouseEnter={() => ring.current?.replay()}>
           VKP
+          {/* a bronze ring is drawn round the mark when the pointer is on it (a Lottie, played from the start each time) */}
+          <LottieIcon className="bar__ring" data={logoRing} size={104} height={43} autoplay={false} hideIfReduced controlRef={ring} />
         </a>
         <nav className="bar__nav" aria-label="Sections" hidden={HERO_ONLY}>
           {NAV.map((n) => (
@@ -168,11 +193,11 @@ export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
         {!HERO_ONLY && (
           <>
             <Journey />
-            <World />
+            {SHOW_WORLD && <World />}
             <Craft />
             <Work />
             <Statement />
-            <Contact />
+            <Contact kit={kit} />
           </>
         )}
       </main>

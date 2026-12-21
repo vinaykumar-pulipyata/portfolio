@@ -38,3 +38,16 @@
     animation: none;
   }
 }
+
+/* the ring (a Lottie) at the foot of the loading screen; it goes with the black */
+.load__spin {
+  position: absolute !important;
+  left: 50%;
+  bottom: 7vh;
+  translate: -50% 0;
+  opacity: 0.85;
+  transition: opacity 0.4s ease;
+}
+.load--leaving .load__spin {
+  opacity: 0;
+}
