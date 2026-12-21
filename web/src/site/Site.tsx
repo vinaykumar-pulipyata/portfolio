@@ -13,6 +13,7 @@ import Statement from './sections/Statement'
 import Work from './sections/Work'
 import World from './sections/World'
 import Sky from './Sky'
+import { scrollToTop, startSmoothScroll, topInBox } from './scroll'
 import { useSiteMotion } from './useSiteMotion'
 import './site.css'
 
@@ -30,8 +31,6 @@ const NAV = [
   { id: 'contact', label: 'Contact' },
 ] as const
 const IDS = ['top', 'journey', 'world', 'craft', 'work', 'statement', 'contact'] as const
-
-const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 /**
  * The website: one long page that scrolls inside whatever it is put in (the laptop's screen, or the window on a phone). A cover with the name,
@@ -92,11 +91,16 @@ export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
     root.current?.focus({ preventScroll: true }) // the arrow keys, space and page keys scroll it
   }, [])
 
+  // Lenis smooths the wheel and trackpad on the page's box; GSAP's ScrollTrigger follows it (scroll.ts)
+  useEffect(() => (root.current ? startSmoothScroll(root.current) : undefined), [])
+
   const go = useCallback((id: string) => {
     setMenu(false)
-    const el = id === 'top' ? root.current : root.current?.querySelector(`#${id}`)
-    if (id === 'top') root.current?.scrollTo({ top: 0, behavior: smooth() })
-    else el?.scrollIntoView({ behavior: smooth(), block: 'start' })
+    const box = root.current
+    if (!box) return
+    const el = id === 'top' ? null : box.querySelector(`#${id}`)
+    if (id === 'top') scrollToTop(box, 0)
+    else if (el) scrollToTop(box, topInBox(box, el))
   }, [])
   const link = (id: string) => (e: MouseEvent) => {
     e.preventDefault()

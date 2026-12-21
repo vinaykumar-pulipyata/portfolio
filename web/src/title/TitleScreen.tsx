@@ -15,11 +15,11 @@ const HOLD_MS = 1500
 
 /** After the hello: the sky is seen for a moment, then "VKP" comes up out of the background, turns in the middle of the screen and zaps to the top left corner (where the cover's "VKP" is) as the name grows (ms). */
 const INTRO_DELAY_MS = 1400 // the hello's zoom into its o is over by then
-const INTRO_IN_MS = 950
-const INTRO_SPIN_MS = 500
-const INTRO_ZAP_MS = 520
-const INTRO_NAME_MS = 900
-const INTRO_AFTER_ZAP_MS = 450 // the name is nearly there; then the portrait comes up
+const INTRO_IN_MS = 450
+const INTRO_SPIN_MS = 900 // five full turns
+const INTRO_ZAP_MS = 280
+const INTRO_NAME_MS = 600
+const INTRO_AFTER_ZAP_MS = 250 // the name is nearly there; then the portrait comes up
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SLIDE_MS = 1500
@@ -87,10 +87,6 @@ export default function TitleScreen({ onBegin, leaving, fromHello = false, waiti
       play(box, [{ transform: 'scale(0.04)', opacity: 0, filter: 'blur(16px)' }, { opacity: 1, offset: 0.45 }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0px)' }], INTRO_IN_MS, 'cubic-bezier(0.16, 0.8, 0.2, 1)')
       await wait(INTRO_IN_MS)
       if (dead) return
-      play(turn, [{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: 'perspective(900px) rotateY(360deg)' }], INTRO_SPIN_MS, 'cubic-bezier(0.4, 0, 0.2, 1)')
-      await wait(INTRO_SPIN_MS)
-      if (dead) return
-
       // where the cover's "VKP" is (the bar's mark, in the page's own pixels)
       const pageBox = page.getBoundingClientRect()
       const s = page.offsetWidth ? pageBox.width / page.offsetWidth : 1
@@ -102,7 +98,11 @@ export default function TitleScreen({ onBegin, leaving, fromHello = false, waiti
       const gy = g.top + g.height / 2
       const dx = (to.left + to.width / 2 - gx) / s
       const dy = (to.top + to.height / 2 - gy) / s
-      play(box, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${grow})` }], INTRO_ZAP_MS, 'cubic-bezier(0.8, 0, 0.15, 1)')
+      play(turn, [{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: 'perspective(900px) rotateY(1800deg)' }], INTRO_SPIN_MS, 'cubic-bezier(0.45, 0, 0.9, 0.7)')
+      await wait(INTRO_SPIN_MS)
+      if (dead) return
+
+      play(box, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${grow})` }], INTRO_ZAP_MS, 'cubic-bezier(0.1, 0.6, 0.2, 1)')
       // and the name grows while it does
       play(name, [{ transform: 'scale(0.5)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 1 }], INTRO_NAME_MS, 'cubic-bezier(0.2, 0.8, 0.2, 1)')
       await wait(INTRO_ZAP_MS + INTRO_AFTER_ZAP_MS)

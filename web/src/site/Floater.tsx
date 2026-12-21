@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { kits, type Kit, type Mode } from './portraits'
 import Venom from './venom/Venom'
+import { onScroll } from './scroll'
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
@@ -35,10 +36,8 @@ export default function Floater({ root, kit, venomTo }: { root: RefObject<HTMLDi
       const i = new Image()
       i.src = `/portraits/${m.id}.webp`
     }
-    let raf = 0
     let shown = -1
     const tick = () => {
-      raf = 0
       const top = site.scrollTop
       const vh = site.clientHeight
       const range = site.scrollHeight - vh
@@ -66,16 +65,12 @@ export default function Floater({ root, kit, venomTo }: { root: RefObject<HTMLDi
       el.style.opacity = String(a * 0.95)
       el.style.transform = `translate3d(${Math.sin(top * 0.0021) * 2.2}vw, ${50 + Math.sin(top * 0.0027) * 7}%, 0) rotate(${sway * 24 + Math.sin(top * 0.0011) * 10}deg)`
     }
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-    site.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
+    const stop = onScroll(site, tick)
+    window.addEventListener('resize', tick)
     tick()
     return () => {
-      site.removeEventListener('scroll', on)
-      window.removeEventListener('resize', on)
-      cancelAnimationFrame(raf)
+      stop()
+      window.removeEventListener('resize', tick)
     }
   }, [root, poses])
 
