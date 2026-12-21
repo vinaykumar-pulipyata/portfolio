@@ -173,20 +173,16 @@ export default function Journey() {
       set('dash-wear', d)
     }
 
-    // the car: in the right-hand lane, at the height of the middle of the window, turned the way the road goes there (seen from above, so it simply turns)
-    const drive = () => {
-      const road = sv.querySelector<SVGPathElement>('[data-l="centre"]')
-      if (!len || !road) return
-      const f = box.getBoundingClientRect().height / box.offsetHeight || 1 // the page may be scaled to fit the window
-      const s = site.getBoundingClientRect()
-      const middle = (s.top + s.height * 0.55 - box.getBoundingClientRect().top) / f
-      const target = clamp(middle, top, bottom)
-      // the road goes only downward, so the length at which it is at this height is found by halving
+    // ---- the car ----
+    const centreLine = () => sv.querySelector<SVGPathElement>('[data-l="centre"]')!
+    /** The point of the road at height y (the road goes only downward, so it is found by halving), and the way it goes there. */
+    const onRoad = (y: number) => {
+      const road = centreLine()
       let lo = 0
       let hi = len
       for (let i = 0; i < 18; i++) {
         const m = (lo + hi) / 2
-        if (road.getPointAtLength(m).y < target) lo = m
+        if (road.getPointAtLength(m).y < y) lo = m
         else hi = m
       }
       const p = road.getPointAtLength(hi)
@@ -194,11 +190,20 @@ export default function Journey() {
       const b = road.getPointAtLength(Math.min(len, hi + 3))
       const tx = b.x - a.x
       const ty = b.y - a.y
-      const L = Math.hypot(tx, ty) || 1
-      const angle = (Math.atan2(ty, tx) * 180) / Math.PI - 90 // the picture has the car's nose pointing down
+      return { x: p.x, y: p.y, tx, ty, L: Math.hypot(tx, ty) || 1 }
+    }
+    // the car: at the height of the middle of the window, in the right-hand lane, turned the way the road goes there (seen from above, so it simply turns); it stops 30px
+    // above the end of the road
+    const drive = () => {
+      if (!len || !centreLine()) return
+      const f = box.getBoundingClientRect().height / box.offsetHeight || 1 // the page may be scaled to fit the window
+      const s = site.getBoundingClientRect()
+      const middle = (s.top + s.height * 0.55 - box.getBoundingClientRect().top) / f
+      const r = onRoad(clamp(middle, top, bottom - 30))
+      const angle = (Math.atan2(r.ty, r.tx) * 180) / Math.PI - 90 // the picture has the car's nose pointing down
       const lane = 10.5
-      pl.style.transform = `translate(${p.x + (ty / L) * lane}px, ${p.y - (tx / L) * lane}px) translate(-50%, -50%) rotate(${angle}deg)`
-      pl.style.opacity = middle > top - 40 && middle < bottom + 40 ? '1' : '0'
+      pl.style.transform = `translate(${r.x + (r.ty / r.L) * lane}px, ${r.y - (r.tx / r.L) * lane}px) translate(-50%, -50%) rotate(${angle}deg)`
+      pl.style.opacity = middle > top - 40 ? '1' : '0' // it stays in view at the end of the road
     }
 
     const measure = () => {
