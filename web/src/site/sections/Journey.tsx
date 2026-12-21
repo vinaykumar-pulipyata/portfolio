@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { about } from '../../config/about'
 import { roadTextures } from '../roadTextures'
+import { onScroll } from '../scroll'
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
@@ -200,13 +201,6 @@ export default function Journey() {
       pl.style.opacity = middle > top - 40 && middle < bottom + 40 ? '1' : '0'
     }
 
-    let raf = 0
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(() => {
-        raf = 0
-        drive()
-      })
-    }
     const measure = () => {
       draw()
       drive()
@@ -216,12 +210,11 @@ export default function Journey() {
     const ro = new ResizeObserver(measure)
     ro.observe(box)
     window.addEventListener('resize', measure)
-    if (!still) site.addEventListener('scroll', on, { passive: true })
+    const stopScroll = still ? undefined : onScroll(site, drive) // the car drives on every frame of the scroll
     return () => {
       ro.disconnect()
       window.removeEventListener('resize', measure)
-      site.removeEventListener('scroll', on)
-      cancelAnimationFrame(raf)
+      stopScroll?.()
     }
   }, [])
 

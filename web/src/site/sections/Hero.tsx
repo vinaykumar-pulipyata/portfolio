@@ -3,6 +3,7 @@ import { profile } from '../../config/profile'
 import type { Kit } from '../portraits'
 import Word from '../Word'
 import Venom from '../venom/Venom'
+import { onScroll } from '../scroll'
 
 /**
  * The cover. The name is the page: two enormous words stacked at the left, "Vinay" over "Kumar", and the standing portrait at the right, head to waist.
@@ -21,15 +22,22 @@ export default function Hero({
 
   // As the page is scrolled the portrait shrinks toward the middle of the name, goes behind the letters and fades; the small figure that scrolls with the
   // page (Floater.tsx) arrives as it goes. All of it is on the portrait's own box (the picture inside it has its own small parallax and the symbiote's canvas).
-  // Scrolling back up undoes it. With reduced motion the portrait stays as it is.
+  // Scrolling back up undoes it. On a phone it does not do this at all. With reduced motion the portrait stays as it is.
   useEffect(() => {
     const el = fig.current
     const site = el?.closest<HTMLElement>('.site')
     if (!el || !site || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const clamp = (x: number) => Math.min(1, Math.max(0, x))
-    let raf = 0
+    const phone = window.matchMedia('(max-width: 899px)') // the same width as site.css calls a phone
     const tick = () => {
-      raf = 0
+      if (phone.matches) {
+        // on a phone the portrait stays as it is: it does not shrink, go behind the name or fade, it only scrolls away with the page
+        el.style.transform = ''
+        el.style.zIndex = ''
+        el.style.opacity = ''
+        el.style.removeProperty('--fade')
+        return
+      }
       const height = site.querySelector<HTMLElement>('#top')?.offsetHeight || site.clientHeight
       const s = clamp(site.scrollTop / (height * 0.5))
       const e = s * s * (3 - 2 * s)
@@ -39,16 +47,12 @@ export default function Hero({
       el.style.setProperty('--fade', `${(e * 34).toFixed(1)}%`) // the cut foot of the portrait fades out as it shrinks
       el.style.opacity = String(1 - clamp((s - 0.65) / 0.35))
     }
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(tick)
-    }
-    site.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
+    const stop = onScroll(site, tick)
+    window.addEventListener('resize', tick)
     tick()
     return () => {
-      site.removeEventListener('scroll', on)
-      window.removeEventListener('resize', on)
-      cancelAnimationFrame(raf)
+      stop()
+      window.removeEventListener('resize', tick)
     }
   }, [])
   return (

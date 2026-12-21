@@ -945,7 +945,8 @@
   .site .hero__fig {
     width: 140vw; /* the picture is of the whole figure; the desktop shows it from the head to the waist, and so does this: it is cut there, and fades out */
     max-width: none;
-    bottom: calc(29 * var(--vh, 1vh));
+    /* its foot rests on the line at the bottom left ("</Software Developer> ..."); the title's copy of the portrait ends where this one is, so it follows */
+    bottom: calc(6 * var(--vh, 1vh)); /* low enough that the head is under "Pulipyata": the whole name is seen; the line at the bottom is over its foot */
     -webkit-mask-image: linear-gradient(#000 84%, transparent);
     mask-image: linear-gradient(#000 84%, transparent);
   }

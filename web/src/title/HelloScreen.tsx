@@ -83,7 +83,7 @@ export default function HelloScreen({ leaving, onDone, onGone }: { leaving: bool
     return { s, W, H, x: W / 2 + (O.x - O.w / 2) * s, y: H / 2 + (O.y - O.h / 2) * s }
   }
 
-  // The two tracks of the flight: from the bottom left corner of the screen to where the hello begins, and from where it ends to the top right corner. They are
+  // The two tracks of the flight: from the bottom left corner of the screen to where the hello begins, and from where it ends to the top right corner (the right edge, 40% down, on a phone). They are
   // drawn in the hello's own units, so where the corners are in them depends on how large the hello is on this screen.
   const shape = () => {
     const m = measure()
@@ -91,10 +91,18 @@ export default function HelloScreen({ leaving, onDone, onGone }: { leaving: bool
     const ux = (X: number) => O.w / 2 + (X - m.W / 2) / m.s
     const uy = (Y: number) => O.h / 2 + (Y - m.H / 2) / m.s
     const a = { x: ux(-0.05 * m.W), y: uy(1.05 * m.H) } // a little past the corners, so that the plane comes from outside the screen
-    const b = { x: ux(1.05 * m.W), y: uy(-0.05 * m.H) }
+    const narrow = window.innerWidth < 900 // the same width as the CSS (HelloScreen.css) calls a phone; the page's own width can be scaled. On a phone it rises smoothly out through the right edge, 40% down; on a wide screen it climbs to the top right corner
+    const b = narrow ? { x: ux(1.03 * m.W), y: uy(0.39 * m.H) } : { x: ux(1.05 * m.W), y: uy(-0.05 * m.H) }
     // in: it leaves the corner flat, and comes up into the first stroke along the way that stroke is going
     flyIn.current.setAttribute('d', `M${a.x} ${a.y}C${a.x + (FIRST.x - a.x) * 0.42} ${a.y + (FIRST.y - a.y) * 0.06} ${FIRST.x - FIRST.hx * 20} ${FIRST.y - FIRST.hy * 20} ${FIRST.x} ${FIRST.y}`)
     // out: it goes on the way the last stroke is going, and bends away to the corner
+    if (narrow) {
+      // a phone: one smooth, gently flattening rise from the end of the o, out through the right edge (no hump: the last stroke's own heading is steeper than that)
+      const dx = b.x - LAST.x
+      const dy = LAST.y - b.y
+      flyOut.current.setAttribute('d', `M${LAST.x} ${LAST.y}C${LAST.x + dx * 0.28} ${LAST.y - dy * 0.55} ${b.x - dx * 0.3} ${b.y + dy * 0.1} ${b.x} ${b.y}`)
+      return
+    }
     flyOut.current.setAttribute('d', `M${LAST.x} ${LAST.y}C${LAST.x + LAST.hx * 25} ${LAST.y + LAST.hy * 25} ${b.x - (b.x - LAST.x) * 0.3} ${b.y - (b.y - LAST.y) * 0.05} ${b.x} ${b.y}`)
   }
   useLayoutEffect(() => {
@@ -162,7 +170,9 @@ export default function HelloScreen({ leaving, onDone, onGone }: { leaving: bool
   // screen, it stays so and the window goes on growing until the screen is inside it.
   const setWorld = (z: number, m = measure()) => {
     if (!m) return
-    const k = Math.min(1, z * Math.max((2 * O.ry * m.s) / m.H, (2 * O.rx * m.s) / m.W))
+    // the world is scaled about the o, which is not in the middle of the screen (on a phone it is near the right edge): its short side, the one nearest
+    // an edge of the screen, must still reach out as far as the window does, or part of the window (its right half there) has no world in it and stays black
+    const k = Math.min(1, z * 1.02 * Math.max((O.rx * m.s) / Math.min(m.x, m.W - m.x), (O.ry * m.s) / Math.min(m.y, m.H - m.y)))
     const st = document.documentElement.style
     st.setProperty('--world-k', k.toFixed(4))
     st.setProperty('--world-x', `${m.x.toFixed(1)}px`)
