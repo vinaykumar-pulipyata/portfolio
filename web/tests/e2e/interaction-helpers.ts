@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 export type Mode = 'full' | 'embedded'
 
-const STAGE = 120_000 // boot and walk-in to the closed laptop
+const STAGE = 120_000 // boot, walk-in and the laptop opening, up to the title
 export const UI = 30_000
 
 /** True once `check` holds (within `timeout`), false otherwise: for facts that are recorded, not asserted. */
@@ -49,16 +49,9 @@ export async function settleLayout(page: Page, mode: Mode) {
   )
 }
 
-/** Loads the page, opens the laptop with the real start control and waits for the desktop (About open, layout settled). */
+/** Loads the page; the hello and the title carry on by themselves (there is no Enter button), then waits for the desktop (About open, layout settled). */
 export async function bootToDesktop(page: Page, opts: { touch: boolean; mode: Mode }) {
-  const start = page.getByRole('button', { name: 'Start: open the laptop' })
   await page.goto('/')
-  // a full-screen start (a window too small for the laptop's screen) builds no 3D room, so there is no Start button
-  if (opts.mode === 'embedded') {
-    await expect(start).toBeVisible({ timeout: STAGE })
-    if (opts.touch) await start.tap()
-    else await start.click()
-  }
   await expect(page.getByRole('navigation', { name: 'Dock' })).toBeVisible({ timeout: STAGE })
   await settleLayout(page, opts.mode)
 }

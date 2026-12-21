@@ -1,3 +1,4 @@
+/* The title: the name in ink on a white screen (the same white as the hello before it), and an Enter key. */
 .title {
   position: fixed;
   inset: 0;
@@ -5,68 +6,131 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 50%, rgba(5, 8, 5, 0.55) 0%, rgba(5, 8, 5, 0.85) 100%);
-  color: #d8ffe0;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  background: linear-gradient(0deg, #e6f1fc 0%, #a3cdf5 100%); /* the sky of the hello before it and of the site after it; the clouds are drawn over it (.title__sky) */
+  color: #0d0d0d;
+  touch-action: none; /* a finger on the lettering moves the letters, it does not scroll the page */
+  /* the system font: San Francisco on Apple devices; the cover uses the same */
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Inter, Arial, sans-serif;
   animation: title-in 0.7s ease-out both;
-  transition: opacity 0.5s ease;
 }
-
-.title--leaving {
-  opacity: 0;
-  pointer-events: none;
-}
-
 @keyframes title-in {
   from {
     opacity: 0;
-    filter: brightness(2.2);
   }
 }
 
-/* CRT scanlines */
-.title::after {
-  content: '';
+/* The title is the world that is seen through the window in the hello's o: while the hello is there (waiting beneath it, and then while it zooms) the title
+   is scaled to fit that window, about the o, and grows with the zoom until it is the size of the screen (HelloScreen.tsx sets the three variables; when the
+   hello has gone they are gone, and this is a scale of 1). */
+.title--waiting,
+.title--from-hello {
+  transform: scale(var(--world-k, 1));
+  transform-origin: var(--world-x, 50%) var(--world-y, 50%);
+}
+.title--from-hello {
+  animation: none; /* the title is there, whole, from the start: it is not faded in */
+}
+.title--waiting {
+  pointer-events: none;
+}
+
+/* On Enter the title's own parts fade (the words that stay are moved by TitleScreen), and then the whole title fades onto the cover. */
+.title--leaving {
+  pointer-events: none;
+  /* it stays white until it fades (below): the cover beneath is glass over a wallpaper, which is revealed by that fade and not before */
+  animation: title-out 0.5s ease 1.6s forwards; /* ZOOM_MS in TitleScreen.tsx is this plus its length */
+}
+.title--leaving .title__footer,
+.title--leaving .title__row {
+  display: block; /* as the cover's rows are (.hero__row): a block that holds the word, so that the lines come out the same height */
+  width: max-content;
+}
+.title__line--last {
+  margin-top: 0.2em; /* a little air between "Vinay Kumar" and "Pulipyata": the y's tail and the i must not touch (the cover has the same, .hero__row--sub) */
+  font-size: 0.7em; /* "Pulipyata", smaller than "Vinay Kumar" above it, and its letters spread: as the cover has it */
+  letter-spacing: 0.22em;
+}
+.title__line--sub {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+@keyframes title-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.title__sky {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* (behind the letters while it grows, then over them: the animation in TitleScreen.tsx sets the z-index) */
+.title__portrait {
+  position: absolute;
+  z-index: 1; /* over "Pulipyata", "Vinay" and "Kumar": on the cover the name is behind the portrait */
+  overflow: hidden;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.18) 3px
-  );
 }
-
-/* --- content --- */
+.title__portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .title__content {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  text-align: center;
-  padding: 0 calc(6 * var(--vw, 1vw));
 }
 
+/* The name is set exactly as the cover sets it (the same size, the same place, "Vinay Kumar" on one line and "Pulipyata" under it), so when the title gives way
+   to the cover the words do not move at all: the portrait comes up from behind them, and that is all that changes. */
+.title {
+  --f: min(calc(24 * var(--vh, 1vh)), 10.5vw, calc(10.5 * var(--vw, 1vw)));
+  --name-top: calc(21 * var(--vh, 1vh));
+}
 .title__name {
-  margin: 0 0 1.4em;
-  font-size: clamp(28px, calc(6 * var(--vw, 1vw)), 64px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 14px rgba(120, 255, 150, 0.5);
-  animation: title-flicker 4s steps(1) infinite;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--name-top);
+  margin: 0;
+  text-align: center;
+  font-size: var(--f);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 0.88;
+}
+.title__line {
+  display: flex;
+  justify-content: center;
+  gap: 0.24em;
+}
+.title__line--sub {
+  display: block;
+  margin-top: 0.12em;
+  font-size: 0.17em;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+}
+@media (max-width: 899px) {
+  .title {
+    --f: 10.6vw;
+    --name-top: calc(11 * var(--vh, 1vh));
+  }
+}
+.title__word {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* each letter is its own object, moved by magnet.ts (a transform; --g, 0 to 1, is how near the pointer is). A soft shadow grows under it as the pointer comes close, as if it were lifting off the page */
+.title__ch {
+  display: inline-block;
+  will-change: transform;
+  text-shadow: 0 calc(var(--g, 0) * 0.07em) calc(var(--g, 0) * 0.3em) rgba(0, 0, 0, calc(var(--g, 0) * 0.3));
 }
 
-@keyframes title-flicker {
-  0%,
-  92%,
-  96%,
-  100% {
-    opacity: 1;
-  }
-  94%,
-  97% {
-    opacity: 0.82;
-  }
-}
 
 .title__footer {
   position: absolute;
@@ -77,15 +141,53 @@
   margin: 0;
   text-align: center;
   font-size: 12px;
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .title,
-  .title__name {
+  .title--from-hello,
+  .title--from-hello .title__content,
+  .title--from-hello .title__footer {
     animation: none;
   }
-  .title {
-    transition: none;
+  .title--leaving {
+    animation: title-out 0.4s ease forwards;
   }
+}
+
+/* on a phone the cover's portrait ends at the waist and fades out (site.css), and so does this copy of it */
+@media (max-width: 899px) {
+  .title__portrait {
+    -webkit-mask-image: linear-gradient(#000 84%, transparent);
+    mask-image: linear-gradient(#000 84%, transparent);
+  }
+}
+
+/* The initials: "VKP", set as the cover's mark is ("VK" in the bar), large and in the middle; TitleScreen.tsx brings them up, turns them and sends them to the corner. */
+.title__initials {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max-content;
+  font-size: min(calc(30 * var(--vh, 1vh)), 24vw);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  opacity: 0; /* not there until it comes up */
+  pointer-events: none;
+  display: none;
+}
+.title--intro .title__initials {
+  display: block;
+}
+.title__spin,
+.title__init {
+  display: inline-block;
+}
+/* while the initials have the screen the name and the foot wait; the name then grows (TitleScreen.tsx) */
+.title--intro .title__name,
+.title--intro .title__footer {
+  opacity: 0;
 }

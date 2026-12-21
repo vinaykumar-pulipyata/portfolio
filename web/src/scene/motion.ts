@@ -1,12 +1,4 @@
-// Timing and easing for the camera journey (seconds).
-
-/** The walk-in after the boot screen: walk toward the window, pause, turn left to the desk, settle. */
-export const WALK_T = 2.5 // walking from the entrance to the window
-export const PAUSE_T = 0.4 // standing still at the window
-export const TURN_T = 1.5 // the slow turn to the left
-export const SETTLE_T = 0.6 // holding still before the walk counts as finished
-export const WALK_TOTAL = WALK_T + PAUSE_T + TURN_T + SETTLE_T
-export const WALK_BACK = 20 // how far back from the desk's line the visitor enters (scene units)
+// Timing and easing for the laptop opening and the camera leaning in (seconds).
 
 /** After a click on the closed laptop: the lid lifts, the screen wakes, and the camera moves in on it. */
 export const LID_START = 0.15 // the visitor has just clicked, so the lid answers almost at once

@@ -44,7 +44,7 @@ function tint({ hemi, key, sun }: Rig) {
 
 /**
  * Lights: the sun (or the moon) shining in through the window, which casts the window's shadows on
- * the floor and the chair's shadow; a soft key and a low fill around the desk; the room's lamps; and
+ * the floor; a soft key and a low fill around the desk; the room's lamps; and
  * the screen's own glow on the keys. Colour and strength follow the time of day.
  */
 export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.PointLight | null>; curtains: RefObject<CurtainState>; led: RefObject<LedState> }) {
@@ -61,7 +61,7 @@ export default function Lights({ glow, curtains, led }: { glow: RefObject<THREE.
   const frame = useRef(0)
   const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current
 
-  // The sun's shadow map covers the whole room and only matters on the floor and the chair, so it is redrawn a few times a second, not every
+  // The sun's shadow map covers the whole room and only matters on the floor, so it is redrawn a few times a second, not every
   // frame (it is the larger of the two shadow passes). It is also redrawn the moment the curtains move, since they are what shades the room.
   useEffect(() => {
     for (const light of [sun.current, key.current]) {

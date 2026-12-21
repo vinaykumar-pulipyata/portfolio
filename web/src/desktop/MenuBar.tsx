@@ -87,7 +87,7 @@ function WifiIcon({ online }: { online: boolean }) {
   )
 }
 
-export default function MenuBar() {
+export default function MenuBar({ onDeskMode }: { onDeskMode?: () => void }) {
   const [now, setNow] = useState(() => new Date())
   const battery = useBattery()
   const net = useNetwork()
@@ -99,7 +99,14 @@ export default function MenuBar() {
 
   return (
     <header className="menubar">
-      <span className="menubar__logo">VKP</span>
+      <div className="menubar__left">
+        <span className="menubar__logo">VKP</span>
+        {onDeskMode && (
+          <button type="button" className="menubar__desk" onClick={onDeskMode}>
+            Desk mode
+          </button>
+        )}
+      </div>
       <div className="menubar__right">
         <span
           className="menubar__status"

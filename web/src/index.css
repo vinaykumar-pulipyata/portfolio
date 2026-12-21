@@ -21,7 +21,8 @@ body {
 }
 
 body {
-  background: #050805;
+  /* black, which is what the hello is written on (and so what the page is before it): the title and the site have their own sky, and are never see-through */
+  background: #000;
   color: #e8ffee;
 }
 .scene-vignette {

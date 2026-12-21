@@ -3,6 +3,8 @@
 
 export interface ExperienceItem {
   role: string
+  /** The project the work was on, if it is named (shown before the role). */
+  project?: string
   company: string
   /** Company logo in /public/icons/companies. */
   logo?: string
@@ -112,34 +114,40 @@ export const about = {
   /** Work history, most recent first. */
   experience: [
     {
-      role: 'Team Lead',
+      role: 'Software Development Engineer 3',
+      project: 'Apple',
       company: 'Tech Mahindra',
       logo: '/icons/companies/TechM.png',
       client: 'Apple',
       location: 'Hyderabad',
       period: 'Dec 2023 – Present',
       points: [
-        'Led the Spring Framework 5 → 6 and Jakarta EE migration across the ad-serving stack and removed legacy JDK 11 cross-build support.',
-        'Built the Taboola Geo Signals feature end to end: schema negotiation with the demand client, personalized-advertising gating, provider isolation and rotating-ID logic.',
+        'Led the Spring Framework 5→6 and Jakarta EE migration across the ad-serving stack, removing legacy JDK 11 cross-build support.',
+        'Built the Taboola Geo Signals feature end-to-end — negotiated schema fields with the demand client and an internal transparency team, added personalized-advertising on/off gating, provider isolation, and rotating-ID logic tied to city switches.',
         'Drove a ZooKeeper 3.9 upgrade to resolve a SASL AUTHFAILED regression in production.',
-        'Rebuilt a stale Kapacitor alerting setup in Grafana with PagerDuty, wrote the on-call runbook and led the team’s migration off Kapacitor.',
-        'Led CVE remediation across the stack and fixed production defects, including a NullPointerException in ad pass-throttling and an ad autoplay failure.',
-        'Migrated Docker images from OEL to RHEL/UBI, moved Cassandra endpoints to Discovery VIPs and upgraded to Gradle 8.',
-        'Removed 1,000+ code smells via SonarQube with zero regressions, and built JUnit suites from scratch for the demand adapter.',
-        'Authored the /lib-upgrades Claude Code skill, used to ship coordinated library upgrades.',
-        'Hold a formal on-call rotation and informally lead 4–5 junior engineers through KT sessions, PR reviews and design guidance.',
+        'Delivered backend changes for the Apple News & Stocks Transparency UI redesign and Creative/Ad-Marker domain modeling.',
+        'Rebuilt a stale Kapacitor alerting setup from scratch in Grafana with PagerDuty-wired alerts, authored the on-call runbook, and drove the team’s migration off Kapacitor.',
+        'Write HiveQL queries against ad-ranking data for RCA and incident documentation.',
+        'Led CVE remediation (lz4-java, c3p0, log4j-over-slf4j, Apache Derby, spring-web, Apache Solr) across the ad-serving stack.',
+        'Fixed production defects: a NullPointerException in ad pass-throttling, an ad autoplay failure, and a Creative Detail ID defect.',
+        'Migrated production Docker images from Oracle Enterprise Linux to RHEL/UBI, upgraded the DAPI client, migrated Cassandra endpoints to Discovery VIPs, and upgraded build tooling to Gradle 8.',
+        'Removed 1,000+ code smells via SonarQube, zero regressions, and built JUnit test suites from scratch for the demand adapter.',
+        'Authored the /lib-upgrades Claude Code skill end-to-end, used to ship coordinated library upgrades, and built a personal automation that syncs the entire codebase in one pass.',
+        'Drove recurring cross-team library-upgrade sprints each release cycle.',
+        'Hold a formal on-call rotation, own production systems, and informally lead 7-8 junior engineers through KT sessions, PR reviews, and design guidance.',
       ],
     },
     {
       role: 'Custom Software Engineering Senior Analyst',
+      project: 'Best Buy',
       company: 'Accenture',
       logo: '/icons/companies/Accenture.png',
       client: 'Best Buy',
       period: 'Sep 2023 – Dec 2023',
       points: [
-        'Built REST endpoints that consume data from a Kafka topic and publish it to another.',
-        'Wrote JUnit tests and feature-file integration tests.',
-        'Ran KT sessions for new joiners on architecture and code walk-throughs.',
+        'Created REST endpoints for consuming data from a Kafka topic and publishing it to another Kafka topic.',
+        'Worked on JUnit testing and integration testing with the help of feature files.',
+        'Conducted KT sessions for new joiners in the project about the architecture and code walk-through of the services.',
       ],
     },
     {

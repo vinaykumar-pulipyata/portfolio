@@ -1,12 +1,9 @@
 import { about } from '../config/about'
-import { apps, SETTINGS_ICON } from '../desktop/apps'
+import { portraits } from '../site/portraits'
 
-/** Every small image the desktop shows right away, so the dock and About page never pop in. */
+/** The images the cover shows, so they are there when the title gives way to it. */
 export function iconUrls(): string[] {
-  const urls = new Set<string>([SETTINGS_ICON])
-  apps.forEach((a) => urls.add(a.icon))
-  about.experience.forEach((e) => e.logo && urls.add(e.logo))
-  return [...urls]
+  return [portraits.blackWalking.src, about.origin.image]
 }
 
 /** Fetch images into the browser cache. Rejects if any of them failed, after trying all of them. */

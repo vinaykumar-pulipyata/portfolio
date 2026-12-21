@@ -5,7 +5,7 @@
   top: 0;
   z-index: 10;
   overflow: hidden;
-  background: #000;
+  background: linear-gradient(0deg, #e6f1fc 0%, #a3cdf5 100%); /* the sky: never black. The hello and the title cross-fade over this, and over black it showed as a dark flash */
   transform-origin: 0 0; /* the page is warped onto the laptop's screen from its top-left corner (see LaptopFrame) */
   transition: opacity 0.5s ease;
 }
@@ -18,6 +18,23 @@
 .laptop-ui--still {
   z-index: 4;
 }
+.laptop-ui--full {
+  /* the whole window: the page is laid out at the design width and scaled to the window's width (--fs). The camera has leaned in until the
+     3D screen fills the window as well, so the hand-off is a short fade */
+  transform: scale(var(--fs));
+  transition: none;
+  animation: laptop-enter 0.45s ease-out backwards;
+}
+@keyframes laptop-enter {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laptop-ui--full {
+    animation: none;
+  }
+}
 .laptop-ui--hidden {
   opacity: 0;
   pointer-events: none;
@@ -27,34 +44,4 @@
 /* full screen (phones, or when the 3D scene cannot run) */
 .full-ui--hidden {
   display: none;
-}
-
-.laptop-hint {
-  position: fixed;
-  /* in the bottom right, level with the dock but clear of it (the dock is in the middle) */
-  left: auto;
-  right: clamp(16px, 3vw, 44px);
-  bottom: clamp(20px, 4.5vh, 44px);
-  max-width: min(300px, 25vw);
-  z-index: 11;
-  text-align: right;
-  font: 500 14px/1.4 system-ui, sans-serif;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-  animation: laptop-hint 5s ease both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .laptop-hint { animation-name: laptop-hint-still; }
-}
-@keyframes laptop-hint-still {
-  0% { opacity: 0; }
-  12%, 80% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes laptop-hint {
-  0% { opacity: 0; transform: translateY(6px); }
-  12%, 80% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
 }

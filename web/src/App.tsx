@@ -1,51 +1,33 @@
-import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import BootScreen from './boot/BootScreen'
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { markDone, markFailed } from './boot/loading'
-import { iconUrls, preloadImages } from './boot/preload'
-import TitleScreen from './title/TitleScreen'
-import Desktop from './desktop/Desktop'
+import TitleScreen, { ZOOM_MS } from './title/TitleScreen'
+import HelloScreen from './title/HelloScreen'
+import Site from './site/Site'
+import { kits } from './site/portraits'
 import StartHint from './scene/ui/StartHint'
 import WatchViewOptions from './watch/WatchViewOptions'
 import LaptopFrame from './LaptopFrame'
 import { useEmbedded } from './useScreen'
-import { canEmbed as canEmbedAt, screenRect } from './scene/screenFit'
+import { canEmbed as canEmbedAt } from './scene/screenFit'
 
-// Three.js is large, so it is fetched as its own chunk. The fetch starts the moment the page loads and
-// is one of the real steps the boot screen waits for, together with the desk's icons.
+// Three.js is large, so it is fetched as its own chunk. Nothing of it is touched until the cover is on screen and has settled (see `sceneMounted`): fetching it
+// runs its code, and building the room blocks the page for a second or more, and either would stop the hello being written, or the zoom into the name, dead.
 const loadScene = () => import('./scene/Scene')
 const Scene = lazy(loadScene)
 
 // A window too small for the laptop's screen (a phone, a portrait tablet) shows the portfolio full screen, so the 3D room would only
-// cost download, GPU time and battery. It is decided once, when the page loads: such a window never fetches or builds the scene, skips
-// the boot screen (its steps are the scene's) and goes straight to the title. This is the same path as when the scene cannot start.
+// cost download, GPU time and battery. It is decided once, when the page loads: such a window never fetches or builds the scene.
 // If the window later grows (a rotation to landscape, a bigger window) the page stays full screen; a reload brings the room back.
-const NO_SCENE = !canEmbedAt(window.innerWidth, window.innerHeight)
-if (!NO_SCENE) {
-  loadScene().then(
-    () => markDone('three'),
-    () => markFailed('three'),
-  )
-}
-preloadImages(iconUrls()).then(
-  () => markDone('icons'),
-  () => markFailed('icons'),
-)
+// (`?noscene` on the address asks for the same, to look at the page without the room: it is much quicker where WebGL is drawn in software)
+const NO_SCENE = !canEmbedAt(window.innerWidth, window.innerHeight) || new URLSearchParams(window.location.search).has('noscene')
+// There is no loading screen: the page opens on the hello, at once, and everything else is prepared behind it.
+// 1. hello: the greeting, written on the sky, full window; meanwhile the cover's portraits are fetched
+// 2. title: the view zooms from the hello into the name; after a hold it carries on by itself (no Enter), the portrait slides in
+// 3. desktop: the scrolling portfolio, full window; a few seconds after it has settled, when the page is idle, the 3D room is fetched and built behind it
+//    (the laptop opens where nobody sees it)
+// "Desk mode" (in the top bar, once the scene is ready) -> 'away': the camera eases back to the desk, the laptop stays open. Click it to return.
+type Stage = 'closed' | 'opening' | 'hello' | 'title' | 'desktop' | 'away'
 
-// 1. boot: the page prepares the 3D scene (the boot lines are real steps), hidden underneath
-// 2. walk: the camera walks toward the window, turns to the desk and sits down
-// 3. the closed laptop waits for a click
-// 4. the laptop opens and the camera leans in, stopping short so the laptop's frame stays in view
-// 5. title (on the laptop's screen), shown for 2 s, then the desktop loads by itself
-// 6. desktop + dock, on the laptop's screen
-// Move the mouse away from the screen -> 'away': the camera eases back to the desk, the laptop stays open. Click it to return.
-// Shut Down (in the dock) -> 'off': the display goes dark, the camera eases back to the desk and the lid closes -> 'closed', waiting for a click
-// again (no reload and no boot; the desktop is reset, so the next visit starts at the title). Without the 3D scene it is a black screen, then boot.
-type Stage = 'boot' | 'walk' | 'closed' | 'opening' | 'title' | 'desktop' | 'away' | 'off'
-
-const OFF_MS = 2700 // the shutdown: the camera eases back (1.5 s) and the lid swings shut, then the laptop waits closed
-const OFF_PLAIN_MS = 2000 // without the 3D scene: a black screen for this long, then start-up replays
-const AWAY_MARGIN = 80 // px outside the screen the pointer must go ...
-const AWAY_AFTER_MS = 1200 // ... and stay for this long, to go back to the desk (long enough that a slip of the mouse does not end the visit)
 
 /** If the 3D scene cannot start (no WebGL, for instance), the page carries on without it instead of going blank. */
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
@@ -62,128 +44,121 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 }
 
 export default function App() {
-  const [stage, setStage] = useState<Stage>(NO_SCENE ? 'title' : 'boot')
+  const [stage, setStage] = useState<Stage>('hello')
   const [titleGone, setTitleGone] = useState(false)
   const [sceneGone, setSceneGone] = useState(NO_SCENE)
   const [entered, setEntered] = useState(false) // the desktop has been reached at least once (it stays mounted from then on, so its windows are kept)
-  const [hint, setHint] = useState(false)
-  const [cycle, setCycle] = useState(0) // bumping this remounts everything with fresh state (only used when there is no 3D scene)
+  // Building the scene blocks the page for a while (geometry, textures, the studio's lighting). It waits until the cover is on screen and has settled: nothing
+  // is moving then that it could stop, and it is the one moment that the visitor is only looking.
+  const [sceneMounted, setSceneMounted] = useState(false)
+  const [sceneReady, setSceneReady] = useState(false) // the laptop has opened and the camera is at its screen: Desk mode has somewhere to go
+  useEffect(() => {
+    if (NO_SCENE || stage !== 'desktop' || sceneMounted) return
+    // the code first (it runs as it arrives), then the room itself, in a moment when the page has nothing to do (or at the latest after 6 s more)
+    const fetchIt = setTimeout(
+      () =>
+        loadScene().then(
+          () => markDone('three'),
+          () => markFailed('three'),
+        ),
+      1500,
+    )
+    let idle = 0
+    const build = setTimeout(() => {
+      const run = () => setSceneMounted(true)
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(run, { timeout: 6000 })
+      else run()
+    }, 4500)
+    return () => {
+      clearTimeout(fetchIt)
+      clearTimeout(build)
+      if (idle && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle)
+    }
+  }, [stage, sceneMounted])
+  // the cover's portraits are fetched and decoded while the hello is written, so they are there to be seen the moment the name moves
+  useEffect(() => {
+    for (const k of [kits.white.hero, kits.black.hero]) {
+      const i = new Image()
+      i.src = k.src
+      void i.decode?.().catch(() => {})
+    }
+  }, [])
   const canEmbed = useEmbedded()
   const embedded = canEmbed && !sceneGone // the portfolio goes inside the laptop's screen (otherwise full screen)
 
-  // after boot: the walk to the desk, unless the 3D scene could not start
-  const afterBoot = useCallback(() => setStage(sceneGone ? 'title' : 'walk'), [sceneGone])
-  const arrive = useCallback(() => setStage((s) => (s === 'walk' ? 'closed' : s)), [])
+  const deskMode = useCallback(() => setStage((s) => (s === 'desktop' ? 'away' : s)), [])
   const start = useCallback(() => setStage((s) => (s === 'closed' || s === 'away' ? 'opening' : s)), [])
-  const toTitle = useCallback(() => setStage((s) => (s === 'opening' ? (entered ? 'desktop' : 'title') : s)), [entered])
+  const afterOpen = useCallback(() => {
+    setSceneReady(true)
+    setStage((s) => (s === 'opening' ? (entered ? 'desktop' : 'hello') : s))
+  }, [entered])
+  // The title is built beneath the hello once the first strokes are down (its sky is a WebGL canvas with a shader to compile, which must not happen on the
+  // first frames of the zoom), and waits there, hidden, until the zoom begins.
+  const [titleReady, setTitleReady] = useState(false)
+  useEffect(() => {
+    if (stage !== 'hello' || titleReady) return
+    const t = setTimeout(() => setTitleReady(true), 700)
+    return () => clearTimeout(t)
+  }, [stage, titleReady])
+  // The cover (the whole page) is built beneath the title once the hello has gone, while the title is held and nothing on screen is moving; building it
+  // takes a good part of a second, and in the middle of the slide it would stop the portrait dead.
+  const [siteReady, setSiteReady] = useState(false)
+  useEffect(() => {
+    if (stage !== 'title' || siteReady) return
+    const t = setTimeout(() => setSiteReady(true), 1900)
+    return () => clearTimeout(t)
+  }, [stage, siteReady])
+  const [viaHello, setViaHello] = useState(false) // the title was reached through the hello: it stays so (helloOut below is only for as long as the hello is still zooming)
+  const [helloOut, setHelloOut] = useState(false) // the hello is zooming into its o, over the title that is there beneath it
+  const toTitle = useCallback(() => {
+    setStage((s) => (s === 'hello' ? 'title' : s))
+    setHelloOut(true)
+    setViaHello(true)
+  }, [])
+  const helloGone = useCallback(() => setHelloOut(false), [])
   const toDesktop = useCallback(() => {
     setEntered(true)
     setStage('desktop')
   }, [])
-  const toOff = useCallback(() => setStage('off'), [])
   const sceneFailed = useCallback(() => {
     setSceneGone(true)
-    setStage((s) => (s === 'boot' || s === 'walk' || s === 'closed' || s === 'opening' ? 'title' : s))
+    setStage((s) => (s === 'closed' || s === 'opening' ? 'hello' : s === 'away' ? 'desktop' : s))
   }, [])
 
   // After the title's two seconds: let it fade out.
   useEffect(() => {
     if (stage !== 'desktop') return
-    const a = setTimeout(() => setTitleGone(true), 600)
+    const a = setTimeout(() => setTitleGone(true), ZOOM_MS + 200)
     return () => clearTimeout(a)
   }, [stage])
 
-  // The first time the desktop appears, a hint says how to get back to the desk.
-  useEffect(() => {
-    if (stage !== 'desktop' || !embedded || hint) return
-    const on = setTimeout(() => setHint(true), 1200)
-    return () => clearTimeout(on)
-  }, [stage, embedded, hint])
-  useEffect(() => {
-    if (!hint) return
-    const off = setTimeout(() => setHint(false), 5200)
-    return () => clearTimeout(off)
-  }, [hint])
-
-  // Taking the mouse away from the laptop's screen goes back to the desk. It only counts once the mouse has been on
-  // the screen (so it does not trigger the moment you arrive), and the mouse has to stay away for a moment.
-  const armed = useRef(false)
-  useEffect(() => {
-    if (stage !== 'desktop' || !embedded) {
-      armed.current = false
-      return
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const onMove = (e: PointerEvent) => {
-      const r = screenRect(window.innerWidth, window.innerHeight)
-      const inside = e.clientX > r.x - AWAY_MARGIN && e.clientX < r.x + r.w + AWAY_MARGIN && e.clientY > r.y - AWAY_MARGIN && e.clientY < r.y + r.h + AWAY_MARGIN
-      if (inside) {
-        armed.current = true
-        clearTimeout(timer)
-        timer = undefined
-      } else if (armed.current && !timer) {
-        timer = setTimeout(() => setStage((s) => (s === 'desktop' ? 'away' : s)), AWAY_AFTER_MS)
-      }
-    }
-    window.addEventListener('pointermove', onMove)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      clearTimeout(timer)
-    }
-  }, [stage, embedded])
-
-  // Shut down: with the 3D scene, the display goes dark, the camera eases back and the lid closes, and then the laptop waits for a click
-  // again; the desktop is reset (its windows closed, the title to come again). Without the scene: a black screen, then start-up again.
-  useEffect(() => {
-    if (stage !== 'off') return
-    const t = setTimeout(
-      () => {
-        setTitleGone(false)
-        setEntered(false)
-        setHint(false)
-        if (sceneGone) {
-          setStage(NO_SCENE ? 'title' : 'boot') // with no room there is nothing to boot
-          setCycle((c) => c + 1)
-        } else setStage('closed')
-      },
-      sceneGone ? OFF_PLAIN_MS : OFF_MS,
-    )
-    return () => clearTimeout(t)
-  }, [stage, sceneGone])
-
-  const showTitle = stage === 'title' || (stage === 'desktop' && !titleGone)
-  const laptopOpen = stage === 'opening' || stage === 'title' || stage === 'desktop' // you are at the laptop, the camera leaning in
+  const showTitle = stage === 'title' || (stage === 'hello' && titleReady) || (stage === 'desktop' && !titleGone)
+  const laptopOpen = stage === 'opening' || stage === 'hello' || stage === 'title' || stage === 'desktop' // you are at the laptop, the camera leaning in
 
   return (
-    <Fragment key={cycle}>
-      {/* the scene mounts at once (under the boot screen) so that it can prepare itself */}
-      {!sceneGone && (
+    <>
+      {/* the scene is built in the background once the hello is done; the page covers the whole window until Desk mode */}
+      {!sceneGone && sceneMounted && (
         <SceneBoundary onError={sceneFailed}>
           <Suspense fallback={null}>
             <Scene
               opening={laptopOpen}
-              walking={stage === 'walk'}
-              arrived={stage !== 'boot' && stage !== 'walk'}
-              embedded={embedded}
-              closing={stage === 'off'}
-              onWalked={arrive}
+              closing={false}
               onStart={start}
-              onOpened={toTitle}
+              onOpened={afterOpen}
             />
           </Suspense>
         </SceneBoundary>
       )}
 
       <WatchViewOptions />
-      {stage === 'boot' && <BootScreen onComplete={afterBoot} />}
       {(stage === 'closed' || stage === 'away') && <StartHint onStart={start} away={stage === 'away'} />}
       {/* the title and the desktop live on the laptop's screen; the desktop stays mounted while you are away, so its windows are kept */}
-      <LaptopFrame embedded={embedded} visible={stage === 'title' || stage === 'desktop' || stage === 'away' || (stage === 'opening' && entered)} interactive={stage === 'title' || stage === 'desktop'}>
-        {showTitle && <TitleScreen onBegin={toDesktop} leaving={stage === 'desktop'} />}
-        {entered && <Desktop onShutdown={toOff} />}
+      <LaptopFrame embedded={embedded} visible={stage === 'hello' || stage === 'title' || stage === 'desktop' || stage === 'away' || (stage === 'opening' && entered)} interactive={stage === 'hello' || stage === 'title' || stage === 'desktop'}>
+        {(stage === 'hello' || helloOut) && <HelloScreen leaving={stage !== 'hello'} onDone={toTitle} onGone={helloGone} />}
+        {showTitle && <TitleScreen onBegin={toDesktop} leaving={stage === 'desktop'} fromHello={viaHello} waiting={stage === 'hello'} />}
+        {(entered || siteReady) && <Site onDeskMode={embedded && sceneReady ? deskMode : undefined} />}
       </LaptopFrame>
-      {hint && stage === 'desktop' && <p className="laptop-hint">Move the mouse away from the screen to go back to the desk</p>}
-      {stage === 'off' && sceneGone && <div className="screen-off" />}
-    </Fragment>
+    </>
   )
 }

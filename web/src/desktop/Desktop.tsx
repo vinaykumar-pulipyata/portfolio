@@ -14,8 +14,11 @@ import './desktop.css'
 const CLOSE_STEP_MS = 220 // gap between closing one window and the next
 const COUNTDOWN_FROM = 5 // the dialog stays up for this many seconds
 
-/** `onShutdown` fires once the countdown ends; the parent then turns the screen off and restarts everything. */
-export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
+/**
+ * `onShutdown` fires once the countdown ends; the parent then turns the screen off and restarts everything.
+ * `onDeskMode` (only when the portfolio is on the laptop's screen) sends the camera back to the desk, the display still on.
+ */
+export default function Desktop({ onShutdown, onDeskMode }: { onShutdown: () => void; onDeskMode?: () => void }) {
   const [state, dispatch] = useWindows()
   const wins = Object.values(state.wins)
   const onLaptop = useOnLaptopScreen() // the hologram wallpaper is only drawn on the laptop's screen (see ViewportContext)
@@ -89,7 +92,7 @@ export default function Desktop({ onShutdown }: { onShutdown: () => void }) {
     <DesktopContext.Provider value={{ open, close }}>
       <div className="desktop" onPointerDown={() => playMouseClick(true)} onPointerUp={() => playMouseClick(false)}>
         {onLaptop && <JarvisBackground calm={!empty} w={viewport.w} h={viewport.h} />}
-        <MenuBar />
+        <MenuBar onDeskMode={onDeskMode} />
         <main className="desktop__area">
           {apps.map((a) => {
             const w = state.wins[a.id]
