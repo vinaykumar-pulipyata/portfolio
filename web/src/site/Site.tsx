@@ -197,7 +197,7 @@ export default function Site({ onDeskMode }: { onDeskMode?: () => void }) {
             <Craft />
             <Work />
             <Statement />
-            <Contact kit={kit} />
+            <Contact kit={kit} venomTo={venom} />
           </>
         )}
       </main>

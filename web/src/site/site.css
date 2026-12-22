@@ -410,17 +410,20 @@
   opacity: 0;
 }
 .hero__img--venom[data-live] .venom,
-.floater__fig--venom[data-live] .venom {
+.floater__fig--venom[data-live] .venom,
+.contact__fig--venom[data-live] .venom {
   opacity: 1;
   transition: opacity 0.3s ease;
 }
 .hero__img--venom[data-live] .venom--out,
-.floater__fig--venom[data-live] .venom--out {
+.floater__fig--venom[data-live] .venom--out,
+.contact__fig--venom[data-live] .venom--out {
   opacity: 0;
   transition-duration: 0.55s;
 }
 .hero__img--venom[data-live]:not([data-settled]) > img,
-.floater__fig--venom[data-live]:not([data-settled]) > img {
+.floater__fig--venom[data-live]:not([data-settled]) > img,
+.contact__fig--venom[data-live]:not([data-settled]) > img {
   visibility: hidden;
   transition: visibility 0s linear 0.3s; /* hidden only when the canvas has finished fading in over it */
 }
@@ -1793,4 +1796,11 @@
   .site .case__desc {
     margin-bottom: 4px;
   }
+}
+
+/* the contact figure is now a box holding the picture (and, during a theme change, the symbiote's canvas over it) */
+.contact__fig > img {
+  display: block;
+  width: 100%;
+  height: auto;
 }

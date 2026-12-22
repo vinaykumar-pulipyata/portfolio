@@ -4,7 +4,8 @@ import { profile } from '../../config/profile'
 import { GITHUB_PATH, LINKEDIN_PATH } from '../brandIcons'
 import ContactForm from '../ContactForm'
 import DinoGame from '../DinoGame'
-import type { Kit } from '../portraits'
+import { kits, type Kit, type Mode } from '../portraits'
+import Venom from '../venom/Venom'
 import { onScroll, ScrollTrigger } from '../scroll'
 
 const YEAR = new Date().getFullYear()
@@ -23,10 +24,24 @@ const SPARKS = Array.from({ length: 16 }, (_, i) => {
 })
 
 /** The last page: the address, large, then the form, the game, and the foot of the page: the copyright and the two profiles. */
-export default function Contact({ kit }: { kit: Kit }) {
+export default function Contact({ kit, venomTo }: { kit: Kit; venomTo: Mode | null }) {
   const [hint, setHint] = useState('Tap, or press Space, to play')
   const form = useRef<HTMLDivElement>(null)
-  const figure = useRef<HTMLImageElement>(null)
+  const figure = useRef<HTMLDivElement>(null)
+  // While the theme is changed the symbiote takes this figure over too (as it does the cover's portrait and the small figure), from the old outfit to the new one. It runs
+  // on its own clock, so it is kept here until it has finished.
+  const [takeover, setTakeover] = useState<{ from: string; to: string } | null>(null)
+  useEffect(() => {
+    if (!venomTo) return
+    const el = figure.current
+    const site = el?.closest<HTMLElement>('.site')
+    if (!el || !site || !el.offsetWidth) return // no figure on a phone
+    const r = el.getBoundingClientRect()
+    const s = site.getBoundingClientRect()
+    if (r.bottom < s.top || r.top > s.bottom) return // there is nothing to take over while the figure is out of sight
+    const old: Mode = venomTo === 'black' ? 'white' : 'black'
+    setTakeover({ from: kits[old].contact.src, to: kits[venomTo].contact.src })
+  }, [venomTo])
   const glow = useRef<HTMLSpanElement>(null)
 
   // The figure is as tall as the form is: from the top of his head to his palm (81% of the picture) is the form's height, so he reaches exactly as high as the form does.
@@ -164,7 +179,10 @@ export default function Contact({ kit }: { kit: Kit }) {
         <div className="contact__form palm" ref={form}>
           <ContactForm />
         </div>
-        <img key={kit.contact.src} ref={figure} className="contact__fig" src={kit.contact.src} width={kit.contact.w} height={kit.contact.h} alt={kit.contact.alt} loading="lazy" decoding="async" />
+        <div className={`contact__fig${takeover ? ' contact__fig--venom' : ''}`} ref={figure}>
+          <img key={kit.contact.src} src={kit.contact.src} width={kit.contact.w} height={kit.contact.h} alt={kit.contact.alt} loading="lazy" decoding="async" />
+          {takeover && <Venom from={takeover.from} to={takeover.to} onMid={() => {}} onDone={() => setTakeover(null)} />}
+        </div>
       </div>
       <footer className="foot">
         <div className="contact__game rv">
