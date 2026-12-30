@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { skillIcon } from '../config/skillIcons'
+import './skills.css'
 
 /** A skill/tech name with its icon, as a button-style pill that glows in its brand colour on hover. */
 export default function SkillButton({ name }: { name: string }) {

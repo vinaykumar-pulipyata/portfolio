@@ -32,9 +32,11 @@ const SHOW_WORLD = false
 
 
 const NAV = [
+  { id: 'top', label: 'About' }, // the cover: the name, the portrait and the introduction
   { id: 'journey', label: 'Experience' },
+  { id: 'craft', label: 'Skills' },
   ...(SHOW_WORLD ? [{ id: 'world', label: 'World' }] : []),
-  { id: 'work', label: 'Work' },
+  { id: 'work', label: 'Projects' },
   { id: 'contact', label: 'Contact' },
 ]
 const IDS = ['top', 'journey', 'world', 'craft', 'work', 'statement', 'contact'] as const

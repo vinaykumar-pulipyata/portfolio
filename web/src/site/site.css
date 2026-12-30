@@ -563,71 +563,234 @@
 
 /* ---- 05 the journey ---- */
 .journey {
-  padding: calc(14 * var(--vh, 1vh)) calc(5.5 * var(--vw, 1vw)) calc(12 * var(--vh, 1vh));
+  padding: calc(14 * var(--vh, 1vh)) calc(2.5 * var(--vw, 1vw)) calc(12 * var(--vh, 1vh));
 }
-.journey__head h2 {
+.journey__head h2,
+.work__title {
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
   margin: 18px 0 calc(7 * var(--vh, 1vh));
   letter-spacing: -0.045em;
 }
-/* the trail: the stops sit on alternate sides, a winding road runs down beside them (Journey.tsx draws it from where they are), and a supercar drives down it */
+/* the trail: the stops sit on alternate sides */
 .trail {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(170px, 20%) minmax(0, 1fr); /* the ID card hangs on the left, the stops run down the right */
+  column-gap: calc(2 * var(--vw, 1vw));
+}
+.journey {
+  overflow-x: clip; /* the lanyard comes in from outside the left edge */
+}
+.trail__badge {
+  position: relative; /* as tall as the company's stops: the reel is hung at the top of it, and does not move; the cord brings the card down it (Badge.tsx) */
+  z-index: 2;
+  pointer-events: none;
+  clip-path: inset(0 -3000px -400px -3000px); /* the lanyard is cut at the top of its column: it never runs up over the heading */
+}
+/* ---- the employee ID card: a lanyard from a pivot above the window, a metal clip, a clear holder with the card in it. Badge.tsx swings it. ---- */
+.badge {
+  --a: #555;
+  --bs: 0.7;
+  position: absolute;
+  inset: 0;
+  color: #15161a;
+}
+.badge__fixed {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.badge__rig {
+  position: absolute;
+  left: 50%;
+  top: calc(92px * var(--bs, 0.7)); /* the pivot: where the cord comes out of the foot of the reel */
+  width: 0;
+  height: 0;
+  transform-origin: 0 0; /* the card turns about the foot of the reel, not its middle */
+  will-change: transform;
+}
+.badge__inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--bs, 0.7)); /* the whole lanyard and card, 30% smaller than drawn */
+  transition: none;
+}
+.badge__inner--hang {
+  transform: scale(var(--bs, 0.7)) translateY(-92px); /* drawn from the top of the reel, so the foot of the reel is the pivot */
+}
+.badge__strap {
+  position: absolute;
+  left: -60px;
+  top: 0;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+}
+.badge__hang {
+  position: absolute;
+  left: -125px;
+  top: 190px; /* the card's top: the strap's lower end lies over it */
+  width: 250px;
+}
+.badge__clasp {
+  position: absolute;
+  left: -40px;
+  top: 100px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+}
+.badge__pull {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+@media (hover: hover) {
+  .badge__card {
+    touch-action: none; /* a finger keeps scrolling the page; only a mouse or pen pulls the card */
+  }
+}
+/* the card: near-black, the photo in colour rising out of it, a glow of the company's colour behind the shoulder, the logo top left, the name bottom left */
+.badge__card {
+  position: relative;
+  width: 250px;
+  height: 372px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bg, #0d0d0f);
+  color: var(--fg, #fff);
+  pointer-events: auto; /* the column lets the page's clicks through; the card can be pulled */
+  cursor: grab;
+  user-select: none;
+  box-shadow:
+    0 24px 38px -14px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+}
+.badge__card:active {
+  cursor: grabbing;
+}
+.badge__card::before {
+  /* the glow, and a slanted pane of light across the top right */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(
+    --face,
+    radial-gradient(ellipse 70% 38% at 92% 62%, var(--a), transparent 70%),
+    linear-gradient(115deg, transparent 52%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.02) 80%, transparent 80%)
+  );
+  transition: background 0.4s;
+}
+.badge .badge__photo {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: auto;
+  height: 68%; /* about 250px tall and 180px wide, centred: its head starts below the company logo and name */
+  max-width: 90%;
+  transform: translateX(-50%);
+  object-fit: contain;
+  object-position: 50% 100%;
+  z-index: 1; /* a cut-out (transparent background): in front of the glow and the bands, behind the name */
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+.badge__hole {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 14px;
+  height: 18px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: #000;
+  box-shadow:
+    0 0 0 1.5px #2a2a2f,
+    inset 0 1px 2px rgba(0, 0, 0, 0.9);
+  z-index: 2;
+}
+.badge__top {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  left: 18px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.badge__top img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #fff;
+  object-fit: contain;
+  padding: 3px;
+}
+.badge__top .badge__wordmark {
+  width: var(--wordmark-w, 214px);
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  margin-top: 6px;
+}
+.badge__top b {
+  /* the company's name is the heading of the card, as on the real badge: large, two or three lines */
+  font-family: var(--head);
+  font-size: var(--name-size, 30px);
+  white-space: var(--name-wrap, normal);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--top-fg, #fff);
+}
+.badge__foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 30px 14px 20px 18px;
+  background: linear-gradient(180deg, transparent, var(--shade, rgba(6, 6, 8, 0.88)) 55%); /* the dark (or the white) the name stands on, over the foot of the photo */
+  z-index: 2;
+}
+.badge .badge__name {
+  font-family: var(--head);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--fg, #fff);
+}
+.badge__rule {
+  display: block;
+  width: 34px;
+  height: 2px;
+  margin: 10px 0 8px;
+  background: var(--a);
+  transform-origin: 0 50%;
+}
+.badge .badge__period {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fg, #fff); /* the full text colour, not the muted one */
+}
+@media (max-width: 1199px) {
+  .badge {
+    --bs: 0.6;
+  }
 }
 .stops {
   position: relative; /* over the line */
 }
-.trail__line {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.trail__car {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 2;
-  display: block;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform;
-}
-.trail__car img {
-  display: block;
-  width: 44px;
-  height: 81px;
-  user-select: none;
-}
 .stop {
-  width: 62%; /* the left fifth is the line's, the right is the figure's: neither is over the words */
-  margin-left: 20%;
-  margin-bottom: calc(3 * var(--vh, 1vh)); /* 73% less than it was (11) */
-}
-.stop__when span {
-  font-size: var(--fs-h3);
-  font-weight: 600;
-  line-height: 1.3;
-  font-family: var(--head);
-  display: block;
-  letter-spacing: -0.05em;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--ink);
-}
-.stop:first-child .stop__when span {
-  color: var(--ink);
-}
-.stop__when small {
-  font-size: var(--fs-small);
-  font-weight: 400;
-  display: block;
-  margin-top: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  margin-bottom: calc(4 * var(--vh, 1vh));
 }
 .stop h3 {
   font-size: var(--fs-h3);
@@ -636,14 +799,47 @@
   margin-top: 14px;
   letter-spacing: -0.02em;
 }
-.stop__where {
-  font-size: var(--fs-body);
-  font-weight: 400;
-  line-height: 1.7;
-  margin: 4px 0 14px;
-  font-family: var(--serif);
-  font-style: italic;
+.stop .stop__role {
+  font-size: calc(var(--fs-h3) * 1.2); /* the designation: an h3 */
+  margin-top: 0;
+}
+.stop__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  margin: 6px 0 14px;
+}
+.stop__project {
+  font-family: var(--head);
+  font-size: calc(var(--fs-body) * 1.15); /* the project: an h4 */
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.4;
   color: var(--bronze);
+}
+.stop__loc {
+  font-size: var(--fs-body);
+  color: var(--ink-2);
+}
+.stop__period {
+  margin-left: auto; /* the right end of the line */
+  font-size: var(--fs-small);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.stop--new {
+  border-top: 1px solid;
+  border-image: linear-gradient(90deg, color-mix(in srgb, currentColor 35%, transparent), transparent) 1; /* a faint line, fading out to the right */
+  padding-top: calc(3 * var(--vh, 1vh));
+}
+.stop__icon {
+  display: inline-block;
+  vertical-align: -0.12em;
+  margin-right: 0.45em;
+  opacity: 0.7;
 }
 .stop ul {
   font-size: var(--fs-body);
@@ -670,13 +866,11 @@
 /* ---- 06 what I do ---- */
 .craft {
   display: grid;
-  grid-template-columns: calc(30 * var(--vw, 1vw)) minmax(0, 1fr);
-  gap: calc(6 * var(--vw, 1vw));
+  grid-template-columns: minmax(0, 66%); /* the heading and the skills in one column on the left; the right is the figure's */
+  gap: calc(2 * var(--vh, 1vh));
   padding: calc(14 * var(--vh, 1vh)) calc(5.5 * var(--vw, 1vw));
 }
 .craft__side {
-  position: sticky;
-  top: 90px;
   align-self: start;
 }
 .craft__side h2 {
@@ -691,26 +885,42 @@
 }
 .craft__list > div {
   padding: 26px 0 30px;
-  border-top: 1px solid var(--line);
 }
-.craft__list dt {
-  font-size: var(--fs-body);
-  font-weight: 400;
-  margin-bottom: 8px;
-  font-family: var(--serif);
-  font-style: italic;
-  color: var(--bronze);
+.craft .craft__list > .craft__group {
+  padding: 4px 0 6px;
 }
-.craft__list dd {
-  font-size: var(--fs-h3);
+.craft .skill {
+  background: transparent; /* the page shows through the pills */
+  border-color: var(--line);
+  /* 10% smaller than the About window's pills */
+  gap: 9px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 11px;
+  font-size: 11.7px;
+}
+.craft .skills {
+  gap: 11px;
+}
+.craft .skill__icon {
+  width: 21.6px;
+  height: 21.6px;
+}
+.craft .skill__icon svg {
+  width: 20px;
+  height: 20px;
+}
+.craft .skill__badge {
+  min-width: 21.6px;
+  height: 21.6px;
+  font-size: 9px;
+}
+.craft__group h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  line-height: 1.3;
-  font-family: var(--head);
-  letter-spacing: -0.04em;
-}
-.craft__list dd i {
-  font-style: normal;
-  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
 }
 
 /* ---- 07 selected work ---- */
@@ -737,7 +947,7 @@
   color: transparent;
   -webkit-text-stroke: 1px var(--ink-3);
 }
-.case h2 {
+.case h3 {
   font-size: var(--fs-proj);
   font-weight: 600;
   line-height: 1.3;
@@ -844,9 +1054,37 @@
   gap: calc(6 * var(--vw, 1vw));
   margin-top: calc(9 * var(--vh, 1vh));
 }
-.contact__lead {
-  grid-column: 1;
-  grid-row: 1;
+.contact .contact__say {
+  /* the pop-up message beside the figure: a speech bubble, its point toward him */
+  position: absolute;
+  top: calc(18 * var(--vh, 1vh) - 50px); /* below his eyes, on his left, in the clear blue between the form and him */
+  right: calc(27 * var(--vw, 1vw) - 30px);
+  z-index: 4;
+  width: max-content;
+  max-width: calc(12.5 * var(--vw, 1vw));
+  padding: 14px 18px;
+  border-radius: 20px 20px 4px 20px; /* the corner nearest him is the point */
+  background: #fff;
+  color: #14151a;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow:
+    0 14px 30px -10px rgba(10, 20, 50, 0.4),
+    0 2px 6px rgba(10, 20, 50, 0.14);
+  pointer-events: none;
+}
+.contact .contact__say::after {
+  /* the tail */
+  content: '';
+  position: absolute;
+  right: -6px; /* the tail points right, to him */
+  bottom: 14px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  transform: rotate(45deg);
+  border-radius: 2px;
 }
 .contact__form {
   grid-column: 1;
@@ -871,12 +1109,6 @@
   -webkit-mask-image: linear-gradient(#000 78%, transparent);
   mask-image: linear-gradient(#000 78%, transparent);
   pointer-events: none;
-}
-.contact__lead {
-  font-size: var(--fs-body);
-  font-weight: 400;
-  line-height: 1.7;
-  max-width: 30ch;
 }
 .cf {
   display: grid;
@@ -942,7 +1174,7 @@
 }
 .foot__row {
   display: grid;
-  grid-template-columns: 1fr auto 1fr; /* the copyright, the hint for the game (centred), the profiles */
+  grid-template-columns: 1fr auto 1fr; /* the profiles, the hint for the game (centred), the copyright */
   align-items: center;
   gap: 16px;
   padding: 4px 0 10px; /* no rule of its own: the game's ground line is the rule above this row */
@@ -956,8 +1188,13 @@
 }
 .foot__links {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 28px;
+  font-weight: 700;
+}
+.foot__copy {
+  text-align: right;
+  font-weight: 700;
 }
 .foot__links a {
   display: inline-flex;
@@ -1065,9 +1302,25 @@
   }
 
   .stop {
-    width: 100%;
-    margin-left: 0;
+    min-height: 0;
     margin-bottom: 15px;
+  }
+  .trail {
+    display: block;
+  }
+  .trail__badge {
+    position: absolute; /* the card hangs behind the stops, over the whole of them, and is drawn down by the cord as the page is scrolled */
+    inset: 0;
+    z-index: 0;
+  }
+  .stops {
+    z-index: 1; /* the words are over the card */
+  }
+  .badge {
+    opacity: 0.45; /* it is in the background: the words stay easy to read over it */
+  }
+  .badge {
+    --bs: 0.62;
   }
 
 
@@ -1086,11 +1339,22 @@
   .contact__mail {
     word-break: break-word;
   }
-  .contact__lead,
   .contact__form,
   .contact__fig {
     grid-row: auto;
     grid-column: auto;
+  }
+  .contact .contact__say {
+    position: relative; /* on a phone it is a line of its own, above the form, with no room beside him */
+    top: auto;
+    right: auto;
+    max-width: none;
+    width: auto;
+    justify-self: start;
+    order: 0;
+  }
+  .contact .contact__say::after {
+    display: none;
   }
   .contact__fig {
     order: 2; /* on a phone the figure is between the line and the form, his hand held out toward it */
@@ -1138,7 +1402,7 @@
 .floater {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 0; /* behind the words: the sections come after it and are painted over it (the page is glass, so the figure still shows through) */
   height: 0;
   pointer-events: none;
 }
@@ -1173,11 +1437,9 @@
   outline-offset: 4px;
 }
 
-/* a narrow window has no margin for the floating figure, and the trail is a single column there (no line, no car) */
+/* a narrow window has no margin for the floating figure, and the trail is a single column there */
 @media (max-width: 899px) {
-  .floater,
-  .trail__line,
-  .trail__car {
+  .floater {
     display: none;
   }
 }
@@ -1619,7 +1881,6 @@
     gap: 22px;
     margin-bottom: 0;
   }
-  .contact__lead,
   .contact__form {
     grid-column: auto;
     grid-row: auto;
@@ -1699,20 +1960,14 @@
 }
 /* the line above the form is one line on the web, across both columns; on a phone it wraps, as it cannot fit */
 @media (min-width: 900px) {
-  .site .contact__lead {
-    grid-column: 1 / -1;
-    max-width: none;
-    white-space: nowrap;
+  .contact__form {
+    top: 10px; /* nudged down in web view; top (not margin) leaves the layout, and so the figure's alignment, alone */
   }
 }
 
 /* "Let's talk : address" and the line under it are close together */
 .site .contact__grid {
   margin-top: 4px;
-}
-.site .contact__lead {
-  margin: 0;
-  line-height: 1.3;
 }
 
 /* ---- the whole figure, down to the end of the page: the picture is the full length of him (the palm is 38% of the way down it), hung so that the palm is at the form's lower
@@ -1742,9 +1997,6 @@
 }
 
 /* a little air under the line above the form */
-.site .contact__lead {
-  padding-bottom: 8px;
-}
 
 /* ---- vertical spacing between and inside the sections: about 12% of what it was (the large paddings and margins; the small ones, between lines and fields, are as they were) ---- */
 .journey,
@@ -1803,4 +2055,26 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* a phone: one column that can shrink (the fields' own minimum widths otherwise made the form wider than the screen) */
+@media (max-width: 899px) {
+  .contact .contact__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* a narrow desktop or a tablet turned sideways: there is no room for the bubble between the form and his face, so it sits above his head, its point down */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .contact .contact__say {
+    top: -62px;
+    right: 8vw;
+    max-width: 26vw;
+    border-radius: 20px 20px 20px 4px;
+  }
+  .contact .contact__say::after {
+    right: auto;
+    left: 26px;
+    bottom: -6px;
+  }
 }

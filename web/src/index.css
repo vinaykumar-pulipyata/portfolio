@@ -6,7 +6,7 @@
   --font-init: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
   /* the type scale (a phone's sizes below): initials, name, hero subtitle, H2, H3, project titles, body, navigation, buttons, tags, small text, footer, code */
   --fs-logo: 32px;
-  --fs-name: 64px;
+  --fs-name: clamp(96px, 9vw, 150px); /* web view only; the phone's 40px is set below */
   --fs-sub: 24px;
   --fs-h2: 40px;
   --fs-h3: 24px;

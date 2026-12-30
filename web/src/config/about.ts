@@ -37,6 +37,52 @@ export interface ProjectItem {
   github: string
 }
 
+/** The colour of each company's ID card and lanyard (the company's own brand colour). A company not listed here gets the neutral one. */
+export const companyAccent: Record<string, string> = {
+  'Tech Mahindra': '#d9263c',
+  Accenture: '#a100ff',
+  'Tata Consultancy Services': '#1d5fa8',
+}
+
+/** A company whose card shows its own wordmark (logo and name together, as on its real badge) instead of the small logo and the heading. */
+export const companyWordmark: Record<string, string> = {
+  Accenture: '/icons/companies/Accenture-wordmark.png',
+  'Tech Mahindra': '/icons/companies/TechM-wordmark.png',
+  'Tata Consultancy Services': '/icons/companies/TCS-wordmark.png',
+}
+
+/** A company whose card has its own colours (the card's CSS variables, see .badge__card in site.css); the others get the dark card. Tech Mahindra's is red over white, with grey bands, as its real badge. */
+export const companyTheme: Record<string, Record<string, string>> = {
+  'Tech Mahindra': {
+    '--bg': '#f6f4f4',
+    '--fg': '#1b1b1d',
+    '--mute': 'rgba(27, 27, 29, 0.62)',
+    '--top-fg': '#fff',
+    '--wordmark-w': '150px', // its wordmark is smaller, as on the real badge
+    '--shade': 'rgba(246, 244, 244, 0.94)',
+    '--face':
+      'linear-gradient(180deg, #d9263c 0, #d9263c 20%, rgba(217, 38, 60, 0) 44%), linear-gradient(115deg, transparent 50%, rgba(150, 145, 148, 0.4) 50%, rgba(150, 145, 148, 0.4) 58%, transparent 58%)',
+  },
+  // Accenture's: white, its black wordmark with the purple chevron on top, a purple glow behind the shoulders
+  Accenture: {
+    '--bg': '#ffffff',
+    '--fg': '#1b1230',
+    '--mute': 'rgba(27, 18, 48, 0.62)',
+    '--wordmark-w': '190px',
+    '--shade': 'rgba(255, 255, 255, 0.94)',
+    '--face':
+      'radial-gradient(ellipse 85% 26% at 50% 36%, rgba(161, 0, 255, 0.34), rgba(255, 70, 120, 0.16) 55%, transparent 80%), linear-gradient(115deg, transparent 50%, rgba(161, 0, 255, 0.1) 50%, rgba(161, 0, 255, 0.1) 58%, transparent 58%)',
+  },
+  // Tata Consultancy Services: blue over white, the wordmark on the white top as on its badge
+  'Tata Consultancy Services': {
+    '--bg': '#ffffff',
+    '--fg': '#0f2238',
+    '--mute': 'rgba(15, 34, 56, 0.62)',
+    '--shade': 'rgba(255, 255, 255, 0.94)',
+    '--face': 'linear-gradient(115deg, transparent 50%, rgba(29, 95, 168, 0.12) 50%, rgba(29, 95, 168, 0.12) 58%, transparent 58%)',
+  },
+}
+
 export const about = {
   /** "Where it all started": a heading, a picture, and the story. */
   origin: {
@@ -114,8 +160,7 @@ export const about = {
   /** Work history, most recent first. */
   experience: [
     {
-      role: 'Software Development Engineer 3',
-      project: 'Apple',
+      role: 'Team Lead',
       company: 'Tech Mahindra',
       logo: '/icons/companies/TechM.png',
       client: 'Apple',
@@ -139,7 +184,6 @@ export const about = {
     },
     {
       role: 'Custom Software Engineering Senior Analyst',
-      project: 'Best Buy',
       company: 'Accenture',
       logo: '/icons/companies/Accenture.png',
       client: 'Best Buy',
@@ -157,9 +201,10 @@ export const about = {
       client: 'Telenor',
       period: 'Nov 2022 – Sep 2023',
       points: [
-        'Implemented REST APIs with Swagger and custom exceptions across multiple microservices for clearer internal errors.',
-        'Fixed test-coverage gaps and bugs across services.',
-        'Migrated microservices between namespaces and added YAML configs for deployment.',
+        "Implemented REST API's using Swagger and Custom Exceptions on multiple microservices for better understanding of internal errors.",
+        'Resolved test coverage issues and bugs across multiple services.',
+        "I've been working on migration of microservices from one namespace to another, and added yaml config files for better deployment.",
+        'Identified staff knowledge deficiencies, scheduling educational activities to correct gaps in previous training.',
       ],
     },
     {
@@ -169,8 +214,9 @@ export const about = {
       client: 'Cardinal Health',
       period: 'Feb 2022 – Nov 2022',
       points: [
-        'Monitored services and diagnosed production issues using Splunk and New Relic.',
-        'Built reusable SQL queries and documented API workflows.',
+        'Monitored ongoing operation of assigned services and responded to problems by diagnosing and correcting logic and errors in coding using tools like Splunk and New Relic.',
+        'Developed and implemented reusable queries (SQL) in coding.',
+        'Analyzed and documented the workflow of APIs for updating the implementation.',
       ],
     },
     {
@@ -180,8 +226,10 @@ export const about = {
       client: 'Signet Jewelers',
       period: 'May 2021 – Feb 2022',
       points: [
-        'Wrote JUnit tests and tracked coverage in SonarQube.',
-        'Mentored junior engineers and acted as the backend go-to for sprint tickets and requirements.',
+        'Mentored junior members and delivered training to boost team skills set.',
+        'Developed JUnit test cases for testing and code coverage in SonarQube.',
+        'Worked on SAP-Hybris to create pages for tracking the status of jewelry repair for multiples banners like Zales, Kay, Jared.',
+        'Acted as go-to resource for backend team, providing clarity on tasks, gathering missing requirements and handling sprint tickets.',
       ],
     },
     {
@@ -192,8 +240,10 @@ export const about = {
       location: 'Bengaluru',
       period: 'Oct 2019 – Apr 2021',
       points: [
-        'Contributed across the full SDLC in an Agile team, from design to testing.',
-        'Investigated defects and recommended corrective actions.',
+        'Participated in complete software development lifecycle, including performance analysis, design, development and testing.',
+        'Collaborated in team-based, Agile environment to accomplish objectives by deadlines.',
+        'Collaborated with project managers to select ambitious, but realistic coding milestones on pre-release software project development.',
+        'Investigated issues and defects to determine problem root cause and formulate corrective action recommendations.',
       ],
     },
     {
@@ -204,8 +254,10 @@ export const about = {
       location: 'Gandhinagar',
       period: 'Jun 2018 – Sep 2019',
       points: [
-        'Designed and built web applications in Java, JavaScript and JSP, and fixed performance issues.',
-        'Maintained software documentation and specifications.',
+        'Designed, developed and implemented software applications for website based on analyzed requirements and understanding of industry technical standards.',
+        'Diagnosed and corrected errors within Java, JavaScript and JSP codes to improve performance.',
+        'Designed intuitive user interfaces using knowledge of serial communications and database design to improve user experience.',
+        'Wrote, modified and maintained software documentation and specification.',
       ],
     },
     {
@@ -216,8 +268,9 @@ export const about = {
       location: 'Indore',
       period: 'Jan 2017 – May 2018',
       points: [
-        'Resolved bugs and handled about 7 customer tickets a week.',
-        'Loaded thousands of records with the DataLoad tool and PL/SQL.',
+        'Resolved bugs, improved operations and provided exceptional client support.',
+        'Contributed to database by adding thousands of records using automated tool (DataLoad) for data entry on multiple machines.',
+        'Handled 7 tickets per week to address customer inquiries and concerns.',
       ],
     },
   ] as ExperienceItem[],

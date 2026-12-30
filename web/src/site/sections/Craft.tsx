@@ -1,32 +1,27 @@
 import { about } from '../../config/about'
+import SkillButton from '../../desktop/SkillButton'
 
-/** What I do: the skills as sentences of large type, grouped. No bars, no percentages. */
+/** Skills: each group named in small capitals, its skills as icon pills (the same ones as in the About window). No bars, no percentages. */
 export default function Craft() {
   return (
     <section className="craft" id="craft" data-theme="light" aria-labelledby="craft-h">
       <div className="craft__side">
-        <p className="label rv">What I do</p>
         <h2 className="rv" id="craft-h">
-          Reliable systems,
-          <br />
-          behind the scenes.
+          Skills
         </h2>
       </div>
-      <dl className="craft__list">
+      <div className="craft__list">
         {Object.entries(about.skills).map(([group, names]) => (
-          <div key={group} className="rv">
-            <dt>{group}</dt>
-            <dd>
-              {names.map((n, i) => (
-                <span key={n}>
-                  {n}
-                  {i < names.length - 1 ? <i aria-hidden="true"> / </i> : null}
-                </span>
+          <div key={group} className="craft__group rv">
+            <h3>{group}</h3>
+            <ul className="skills">
+              {names.map((n) => (
+                <SkillButton key={n} name={n} />
               ))}
-            </dd>
+            </ul>
           </div>
         ))}
-      </dl>
+      </div>
     </section>
   )
 }
